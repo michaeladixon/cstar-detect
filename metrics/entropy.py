@@ -110,15 +110,15 @@ def architectural_max_entropy(
 
     for inp in input_nodes:
         if inp in G.nodes():
-            G.add_edge(source, inp, capacity=float("inf"))
+            G.add_edge(source, inp, capacity=1000.0)
     for out in output_nodes:
         if out in G.nodes():
-            G.add_edge(out, sink, capacity=float("inf"))
+            G.add_edge(out, sink, capacity=1000.0)
 
     # max flow = information bottleneck of the architecture
     try:
         flow_value = nx.maximum_flow_value(G, source, sink)
-    except nx.NetworkXError:
+    except (nx.NetworkXError, nx.NetworkXUnbounded):
         flow_value = 0.0
 
     # each unit of flow carries activation_resolution bits

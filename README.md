@@ -41,7 +41,7 @@ cstar-detect/
 ```bash
 pip install -r requirements.txt
 
-# run 10,000 generations (uses all available CPU cores by default)
+# run 10,000 generations
 python run.py
 
 # run longer
@@ -50,25 +50,9 @@ python run.py --generations 50000
 # resume from checkpoint
 python run.py --checkpoint checkpoints/gen_5000
 
-# control parallelism explicitly
-python run.py --workers 8       # pin to 8 worker processes
-python run.py --workers 1       # serial mode (useful for debugging)
-
 # analyze results
 python analyze.py
 ```
-
-## Parallelism
-
-The experiment is CPU-bound in two places, both now parallelized:
-
-**Genome evaluation** (dominant cost) — every genome in the population is evaluated independently each generation. These run concurrently across worker processes via `ProcessPoolExecutor`. A single pool is created at startup and reused for all 10,000+ generations to avoid per-generation spawn overhead.
-
-**Metrics computation** (every 5 generations) — fractal dimension, reflexivity depth, and entropy ratio are computed independently on the best genome. These run concurrently on 3 threads via `ThreadPoolExecutor`.
-
-By default, `--workers` is set to `cpu_count - 1`, leaving one core free for the main process and OS. On a machine with many cores, speedup is close to linear with worker count for the evaluation step.
-
-> **Windows note:** `ProcessPoolExecutor` uses the "spawn" start method on Windows, which requires the `if __name__ == "__main__":` guard already present in `run.py`. If importing `run` from another script, wrap your call similarly.
 
 ## Fitness Tasks
 
