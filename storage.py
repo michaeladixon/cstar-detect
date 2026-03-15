@@ -61,6 +61,8 @@ def init_db(db_path: str = DB_DEFAULT_PATH):
             fitness_mirror REAL,
             fitness_tracking REAL,
             fitness_state REAL,
+            fitness_counterfactual REAL,
+            fitness_perturbation REAL,
             fractal_dim REAL,
             r_score REAL,
             r_depth INTEGER,
@@ -106,6 +108,8 @@ def init_db(db_path: str = DB_DEFAULT_PATH):
     for col, col_type in [
         ("fitness_tracking", "REAL"),
         ("fitness_state", "REAL"),
+        ("fitness_counterfactual", "REAL"),
+        ("fitness_perturbation", "REAL"),
     ]:
         try:
             conn.execute(f"ALTER TABLE generations ADD COLUMN {col} {col_type}")
@@ -165,12 +169,13 @@ class ExperimentStore:
                 best_fitness, avg_fitness,
                 fitness_predict, fitness_mirror,
                 fitness_tracking, fitness_state,
+                fitness_counterfactual, fitness_perturbation,
                 fractal_dim, r_score, r_depth, 
                 r_cycle_nesting, r_feedback_fraction,
                 entropy_ratio, output_entropy,
                 species_count, population_size,
                 best_genome_nodes, best_genome_connections
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 run_id,
                 generation,
@@ -181,6 +186,8 @@ class ExperimentStore:
                 metrics.get("fitness_mirror"),
                 metrics.get("fitness_tracking"),
                 metrics.get("fitness_state"),
+                metrics.get("fitness_counterfactual"),
+                metrics.get("fitness_perturbation"),
                 metrics.get("fractal_dim"),
                 metrics.get("r_score"),
                 metrics.get("r_depth"),

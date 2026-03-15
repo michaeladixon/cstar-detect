@@ -33,7 +33,10 @@ except ImportError:
 from metrics.fractal import fractal_dimension
 from metrics.reflexivity import reflexivity_depth
 from metrics.entropy import entropy_ratio, output_entropy, detect_discontinuity
-from evolution.fitness import PredictOwnOutput, StateChangeDetection, MirrorTest, InputTracking
+from evolution.fitness import (
+    PredictOwnOutput, StateChangeDetection, MirrorTest,
+    InputTracking, CounterfactualPrediction, PerturbationPrediction,
+)
 from storage import ExperimentStore
 
 
@@ -52,20 +55,22 @@ GENOME_SAVE_INTERVAL = 500  # save best genome every N generations
 def auto_scale_population() -> int:
     """
     Scale population size based on available RAM.
-    Each agent uses roughly 50-200KB during evaluation.
-    Default 150, scale up if we have headroom.
+    v3: Scaled up for Path A pressure test.
+    Larger populations = more genetic diversity = faster exploration.
     """
     if not HAS_PSUTIL:
-        return 150
+        return 300
 
     available_mb = psutil.virtual_memory().available / (1024 * 1024)
 
-    if available_mb > 8000:      # 8GB+ free
-        return 500
+    if available_mb > 12000:     # 12GB+ free
+        return 1000
+    elif available_mb > 8000:    # 8GB+ free
+        return 750
     elif available_mb > 4000:    # 4GB+ free
-        return 300
+        return 500
     elif available_mb > 2000:    # 2GB+ free
-        return 200
+        return 300
     else:
         return 150
 
@@ -101,48 +106,67 @@ _rng = np.random.default_rng(42)
 PRECOMPUTED_INPUTS = _rng.uniform(-1, 1, (N_TRIALS, INPUT_DIM))
 PRECOMPUTED_MIRROR_INPUTS = _rng.uniform(-1, 1, (N_TRIALS, INPUT_DIM))
 PRECOMPUTED_FAKE_OUTPUTS = _rng.uniform(-1, 1, (N_TRIALS, INPUT_DIM))
+PRECOMPUTED_COUNTERFACTUALS = _rng.uniform(-1, 1, (N_TRIALS, INPUT_DIM))
 
 task_predict = PredictOwnOutput(input_dim=INPUT_DIM, response_dim=2, n_trials=N_TRIALS)
 task_tracking = InputTracking(input_dim=INPUT_DIM, n_trials=N_TRIALS)
 task_mirror = MirrorTest(input_dim=INPUT_DIM, n_trials=N_TRIALS)
 task_state = StateChangeDetection(input_dim=INPUT_DIM, n_trials=N_TRIALS)
+task_counterfactual = CounterfactualPrediction(input_dim=INPUT_DIM, n_trials=N_TRIALS)
+task_perturbation = PerturbationPrediction(input_dim=INPUT_DIM, n_trials=N_TRIALS)
 
 
 def evaluate_genome(genome, config):
     """
-    Evaluate a single genome. NEAT calls this for every genome every generation.
+    Evaluate a single genome.
     
-    v2: Four tasks, rebalanced. Input tracking and state change detection
-    are impossible to solve with constant output, which prevents catatonia.
+    v3: Added counterfactual prediction and perturbation prediction.
+    These are the only tasks that genuinely require reflexivity.
+    Rebalanced weights to make reflexivity the dominant selection pressure.
     
     Weights:
-    - 30% self-prediction (with built-in diversity gate)
-    - 30% input tracking (forces responsiveness + self-history)
-    - 20% state change detection (rewards recurrent state awareness)
-    - 20% mirror test (self/other discrimination)
+    - 35% counterfactual prediction (requires self-model to answer "what would I do if...")
+    - 25% perturbation prediction (requires knowing your own sensitivity)
+    - 15% self-prediction (with diversity gate)
+    - 15% input tracking (forces responsiveness + history tracking)
+    - 10% mirror test (self/other discrimination)
+    
+    State change detection dropped: it was solvable reactively and
+    added compute without driving r.
     """
     net = neat.nn.RecurrentNetwork.create(genome, config)
+    net_factory = neat.nn.RecurrentNetwork.create  # for tasks that need fresh copies
 
     fitness_predict, outputs_predict = task_predict.evaluate(net, PRECOMPUTED_INPUTS)
     fitness_tracking, outputs_tracking = task_tracking.evaluate(net, PRECOMPUTED_INPUTS)
-    fitness_mirror, outputs_mirror = task_mirror.evaluate(net, PRECOMPUTED_MIRROR_INPUTS, PRECOMPUTED_FAKE_OUTPUTS)
-    fitness_state, outputs_state = task_state.evaluate(net, PRECOMPUTED_INPUTS)
-
-    combined = (
-        0.30 * fitness_predict +
-        0.30 * fitness_tracking +
-        0.20 * fitness_state +
-        0.20 * fitness_mirror
+    fitness_mirror, outputs_mirror = task_mirror.evaluate(
+        net, PRECOMPUTED_MIRROR_INPUTS, PRECOMPUTED_FAKE_OUTPUTS
+    )
+    fitness_counterfactual, outputs_cf = task_counterfactual.evaluate(
+        net_factory, genome, config,
+        PRECOMPUTED_INPUTS, PRECOMPUTED_COUNTERFACTUALS
+    )
+    fitness_perturbation, outputs_perturb = task_perturbation.evaluate(
+        net_factory, genome, config, PRECOMPUTED_INPUTS
     )
 
-    # stash outputs for entropy analysis (use tracking outputs since
-    # they're the most informative about actual input-output behavior)
-    genome._outputs = outputs_tracking
+    combined = (
+        0.35 * fitness_counterfactual +
+        0.25 * fitness_perturbation +
+        0.15 * fitness_predict +
+        0.15 * fitness_tracking +
+        0.10 * fitness_mirror
+    )
+
+    # use counterfactual outputs for entropy analysis since they're
+    # the most informative about self-modeling behavior
+    genome._outputs = outputs_cf
     genome._fitness_components = {
+        "counterfactual": fitness_counterfactual,
+        "perturbation": fitness_perturbation,
         "predict": fitness_predict,
         "tracking": fitness_tracking,
         "mirror": fitness_mirror,
-        "state": fitness_state,
     }
 
     return combined
@@ -199,7 +223,8 @@ class CStarReporter(neat.reporting.BaseReporter):
             entry["fitness_predict"] = best_genome._fitness_components.get("predict")
             entry["fitness_mirror"] = best_genome._fitness_components.get("mirror")
             entry["fitness_tracking"] = best_genome._fitness_components.get("tracking")
-            entry["fitness_state"] = best_genome._fitness_components.get("state")
+            entry["fitness_counterfactual"] = best_genome._fitness_components.get("counterfactual")
+            entry["fitness_perturbation"] = best_genome._fitness_components.get("perturbation")
 
         # genome size tracking
         entry["best_genome_nodes"] = len(best_genome.nodes)
@@ -275,7 +300,9 @@ class CStarReporter(neat.reporting.BaseReporter):
         e_val = entry.get("entropy_ratio")
 
         # build compact metric string
-        metrics = f"fit:{fit:.1f}"
+        nodes = entry.get("best_genome_nodes", 0)
+        conns = entry.get("best_genome_connections", 0)
+        metrics = f"fit:{fit:.1f} net:{nodes}n/{conns}c"
         if f_val is not None:
             metrics += f" f:{f_val:.2f}"
         if r_val is not None:
@@ -371,6 +398,7 @@ def run(
     db_path: str = "cstar_data.db",
     workers: int = None,
     pop_size: int = None,
+    no_gpu: bool = False,
 ):
     # system info
     print_system_info()
@@ -434,14 +462,43 @@ def run(
 
     # run evolution
     num_workers = workers or multiprocessing.cpu_count()
+
+    # determine evaluation strategy: GPU > CPU parallel > CPU serial
+    use_gpu = False
+    if not no_gpu:
+        try:
+            from gpu_evaluator import HAS_TORCH, create_gpu_evaluate_function, get_device
+            if HAS_TORCH:
+                import torch
+                if torch.cuda.is_available():
+                    use_gpu = True
+        except ImportError:
+            pass
+
+    if use_gpu:
+        # auto-scale max_nodes based on expected network growth
+        max_nodes = 128  # enough for networks up to 128 nodes
+        gpu_eval_fn = create_gpu_evaluate_function(
+            config, PRECOMPUTED_INPUTS, PRECOMPUTED_COUNTERFACTUALS,
+            PRECOMPUTED_MIRROR_INPUTS, PRECOMPUTED_FAKE_OUTPUTS,
+            max_nodes=max_nodes,
+        )
+        eval_mode = "GPU"
+    elif num_workers > 1:
+        eval_mode = f"CPU x{num_workers}"
+    else:
+        eval_mode = "CPU serial"
+
     print(f"\nC* Detection Experiment (run #{run_id})")
-    print(f"  {config.pop_size} agents | {generations} generations | {num_workers} workers")
+    print(f"  {config.pop_size} agents | {generations} generations | {eval_mode}")
     if notes:
         print(f"  {notes}")
     print()
 
     try:
-        if num_workers > 1:
+        if use_gpu:
+            winner = pop.run(gpu_eval_fn, generations)
+        elif num_workers > 1:
             pe = neat.ParallelEvaluator(num_workers, evaluate_genome)
             winner = pop.run(pe.evaluate, generations)
         else:
@@ -469,6 +526,7 @@ def run(
     print(f"  Best fitness: {winner.fitness:.4f}")
     if last.get("fractal_dim") is not None:
         print(f"  Final f: {last.get('fractal_dim', 0):.4f} | r: {last.get('r_score', 0):.4f} | E-ratio: {last.get('entropy_ratio', 0):.4f}")
+    print(f"  Network: {last.get('best_genome_nodes', '?')} nodes, {last.get('best_genome_connections', '?')} connections")
     print(f"  Anomalies detected: {cstar_reporter.anomaly_count}")
     print(f"  Database: {db_path}")
     print(f"{'='*60}")
@@ -489,6 +547,8 @@ if __name__ == "__main__":
                         help="Number of parallel workers (default: CPU count)")
     parser.add_argument("--pop-size", type=int, default=None,
                         help="Population size (default: auto-scale based on RAM)")
+    parser.add_argument("--no-gpu", action="store_true",
+                        help="Force CPU evaluation even if GPU is available")
     args = parser.parse_args()
 
     run(
@@ -498,4 +558,5 @@ if __name__ == "__main__":
         db_path=args.db,
         workers=args.workers,
         pop_size=args.pop_size,
+        no_gpu=args.no_gpu,
     )

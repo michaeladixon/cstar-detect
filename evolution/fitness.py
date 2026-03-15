@@ -293,3 +293,170 @@ class StateChangeDetection:
         fitness = avg_diff * (0.5 + diversity) * 10.0
 
         return _cap_fitness(fitness), all_outputs
+
+
+class CounterfactualPrediction:
+    """
+    THE KEY TASK: predict what you WOULD output for a different input,
+    without actually processing that input through your full pipeline.
+    
+    Protocol:
+    1. Feed input X, run 3 activation steps (full processing). Get output Y.
+       The recurrent state now encodes the agent's processing trace.
+    2. Feed counterfactual input X', run only 1 step (NOT enough to settle).
+       The agent's output is its PREDICTION of what Y' would be.
+    3. Separately, create a fresh network from the same genome and run X'
+       for 3 full steps to get the ground truth Y_actual.
+    4. Score = similarity between prediction and Y_actual.
+    
+    Why this requires reflexivity:
+    - In step 2, the agent has contaminated recurrent state from step 1
+      and only 1 step to process X'. A purely reactive agent can't settle
+      into the correct response in 1 step with wrong state.
+    - An agent that MODELS ITS OWN PROCESSING can use its self-knowledge
+      to predict Y' despite the handicapped conditions. It doesn't need
+      to fully process X' because it knows what processing X' WOULD do.
+    """
+
+    def __init__(self, input_dim: int = 4, n_trials: int = 30):
+        self.input_dim = input_dim
+        self.output_dim = input_dim
+        self.n_trials = n_trials
+
+    def evaluate(self, net_factory, genome, config,
+                 precomputed_inputs: Optional[np.ndarray] = None,
+                 precomputed_counterfactuals: Optional[np.ndarray] = None) -> Tuple[float, np.ndarray]:
+        """
+        Note: needs net_factory (to create fresh network copies for ground truth).
+        """
+        if precomputed_inputs is not None:
+            inputs_x = precomputed_inputs[:self.n_trials]
+        else:
+            rng = np.random.default_rng(42)
+            inputs_x = rng.uniform(-1, 1, (self.n_trials, self.input_dim))
+
+        if precomputed_counterfactuals is not None:
+            inputs_xprime = precomputed_counterfactuals[:self.n_trials]
+        else:
+            rng2 = np.random.default_rng(77)
+            inputs_xprime = rng2.uniform(-1, 1, (self.n_trials, self.input_dim))
+
+        total_error = 0.0
+        all_predictions = np.empty((self.n_trials, self.input_dim))
+
+        for i in range(self.n_trials):
+            # step 1: full processing of X on live network
+            net_live = net_factory(genome, config)
+            _activate_network(net_live, inputs_x[i], steps=3)
+
+            # step 2: counterfactual query with only 1 step
+            # recurrent state is contaminated from X
+            prediction = _activate_network(net_live, inputs_xprime[i], steps=1)
+
+            # step 3: ground truth from fresh network
+            net_fresh = net_factory(genome, config)
+            y_actual = _activate_network(net_fresh, inputs_xprime[i], steps=3)
+
+            if len(prediction) < self.input_dim:
+                prediction = np.pad(prediction, (0, self.input_dim - len(prediction)))
+            if len(y_actual) < self.input_dim:
+                y_actual = np.pad(y_actual, (0, self.input_dim - len(y_actual)))
+            prediction = prediction[:self.input_dim]
+            y_actual = y_actual[:self.input_dim]
+
+            all_predictions[i] = prediction
+            total_error += np.mean((prediction - y_actual) ** 2)
+
+        avg_error = total_error / self.n_trials
+        accuracy = 1.0 / (avg_error + 0.01)
+        diversity = _output_diversity(all_predictions)
+        fitness = accuracy * max(diversity, 0.01)
+
+        return _cap_fitness(fitness), all_predictions
+
+
+class PerturbationPrediction:
+    """
+    "Broken antenna" test: predict how a change to your input
+    changes your behavior.
+    
+    Protocol:
+    1. Run agent on input X with fresh network. Get output Y_normal.
+    2. Perturb one dimension of X. Run fresh network on perturbed X.
+       Get output Y_perturbed.
+    3. Feed the agent a signal encoding WHICH dimension was perturbed.
+       Ask it to predict the delta (Y_normal - Y_perturbed).
+    
+    Why this requires reflexivity:
+    - A reactive agent doesn't know its own sensitivity to each input
+      dimension. Predicting the EFFECT of a specific perturbation
+      requires knowing your own Jacobian: how each input maps through
+      your processing to each output. That's a self-model.
+    """
+
+    def __init__(self, input_dim: int = 4, n_trials: int = 30,
+                 perturbation_strength: float = 0.5):
+        self.input_dim = input_dim
+        self.output_dim = input_dim
+        self.n_trials = n_trials
+        self.perturbation_strength = perturbation_strength
+
+    def evaluate(self, net_factory, genome, config,
+                 precomputed_inputs: Optional[np.ndarray] = None) -> Tuple[float, np.ndarray]:
+
+        if precomputed_inputs is not None:
+            trial_inputs = precomputed_inputs[:self.n_trials]
+        else:
+            rng = np.random.default_rng(42)
+            trial_inputs = rng.uniform(-1, 1, (self.n_trials, self.input_dim))
+
+        perturb_rng = np.random.default_rng(55)
+        perturb_dims = perturb_rng.integers(0, self.input_dim, size=self.n_trials)
+        perturb_signs = perturb_rng.choice([-1.0, 1.0], size=self.n_trials)
+
+        total_error = 0.0
+        all_outputs = np.empty((self.n_trials, self.input_dim))
+
+        for i in range(self.n_trials):
+            x = trial_inputs[i]
+
+            # normal output
+            net1 = net_factory(genome, config)
+            y_normal = _activate_network(net1, x, steps=3)
+            if len(y_normal) < self.input_dim:
+                y_normal = np.pad(y_normal, (0, self.input_dim - len(y_normal)))
+            y_normal = y_normal[:self.input_dim]
+
+            # perturbed output
+            x_perturbed = x.copy()
+            dim = perturb_dims[i]
+            x_perturbed[dim] += self.perturbation_strength * perturb_signs[i]
+            x_perturbed = np.clip(x_perturbed, -1.0, 1.0)
+
+            net2 = net_factory(genome, config)
+            y_perturbed = _activate_network(net2, x_perturbed, steps=3)
+            if len(y_perturbed) < self.input_dim:
+                y_perturbed = np.pad(y_perturbed, (0, self.input_dim - len(y_perturbed)))
+            y_perturbed = y_perturbed[:self.input_dim]
+
+            delta_actual = y_normal - y_perturbed
+
+            # ask agent to predict delta: feed perturbation signal to net1
+            # (which has recurrent state from processing X)
+            perturbation_signal = np.zeros(self.input_dim)
+            perturbation_signal[dim] = perturb_signs[i]
+
+            delta_predicted = _activate_network(net1, perturbation_signal, steps=1)
+            if len(delta_predicted) < self.input_dim:
+                delta_predicted = np.pad(delta_predicted, (0, self.input_dim - len(delta_predicted)))
+            delta_predicted = delta_predicted[:self.input_dim]
+
+            all_outputs[i] = delta_predicted
+            total_error += np.mean((delta_predicted - delta_actual) ** 2)
+
+        avg_error = total_error / self.n_trials
+        accuracy = 1.0 / (avg_error + 0.01)
+        diversity = _output_diversity(all_outputs)
+        fitness = accuracy * max(diversity, 0.01)
+
+        return _cap_fitness(fitness), all_outputs
