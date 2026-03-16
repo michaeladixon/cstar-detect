@@ -115,27 +115,32 @@ task_state = StateChangeDetection(input_dim=INPUT_DIM, n_trials=N_TRIALS)
 task_counterfactual = CounterfactualPrediction(input_dim=INPUT_DIM, n_trials=N_TRIALS)
 task_perturbation = PerturbationPrediction(input_dim=INPUT_DIM, n_trials=N_TRIALS)
 
+# HyperNEAT substrate (initialized lazily)
+_substrate = None
+_substrate_net_factory = None
+
+
+def get_substrate(hidden_size=24, verbose=True):
+    """Lazy init of substrate to avoid import overhead when not using HyperNEAT."""
+    global _substrate, _substrate_net_factory
+    if _substrate is None:
+        from hyperneat import SubstrateConfig, create_substrate_network_factory
+        _substrate = SubstrateConfig(hidden_size=hidden_size)
+        _substrate_net_factory = create_substrate_network_factory(_substrate)
+        if verbose:
+            print(f"  Substrate: {_substrate.n_total} nodes "
+                  f"({_substrate.input_dim}in + {_substrate.hidden_size}h1 + "
+                  f"{_substrate.hidden_size}h2 + {_substrate.output_dim}out)")
+            print(f"  Potential connections: {len(_substrate.connection_pairs)}")
+    return _substrate, _substrate_net_factory
+
 
 def evaluate_genome(genome, config):
     """
-    Evaluate a single genome.
-    
-    v3: Added counterfactual prediction and perturbation prediction.
-    These are the only tasks that genuinely require reflexivity.
-    Rebalanced weights to make reflexivity the dominant selection pressure.
-    
-    Weights:
-    - 35% counterfactual prediction (requires self-model to answer "what would I do if...")
-    - 25% perturbation prediction (requires knowing your own sensitivity)
-    - 15% self-prediction (with diversity gate)
-    - 15% input tracking (forces responsiveness + history tracking)
-    - 10% mirror test (self/other discrimination)
-    
-    State change detection dropped: it was solvable reactively and
-    added compute without driving r.
+    NEAT evaluate: evolves the network directly.
     """
     net = neat.nn.RecurrentNetwork.create(genome, config)
-    net_factory = neat.nn.RecurrentNetwork.create  # for tasks that need fresh copies
+    net_factory = neat.nn.RecurrentNetwork.create
 
     fitness_predict, outputs_predict = task_predict.evaluate(net, PRECOMPUTED_INPUTS)
     fitness_tracking, outputs_tracking = task_tracking.evaluate(net, PRECOMPUTED_INPUTS)
@@ -158,8 +163,6 @@ def evaluate_genome(genome, config):
         0.10 * fitness_mirror
     )
 
-    # use counterfactual outputs for entropy analysis since they're
-    # the most informative about self-modeling behavior
     genome._outputs = outputs_cf
     genome._fitness_components = {
         "counterfactual": fitness_counterfactual,
@@ -172,10 +175,73 @@ def evaluate_genome(genome, config):
     return combined
 
 
+def evaluate_genome_hyperneat(genome, config):
+    """
+    HyperNEAT evaluate: CPPN genome generates substrate network, 
+    substrate network is evaluated on fitness tasks.
+    
+    The substrate is always large (52+ nodes with default config).
+    Evolution can't shrink it because it doesn't control the topology,
+    only the weight patterns.
+    """
+    from hyperneat import clear_substrate_cache
+    clear_substrate_cache()
+
+    substrate, net_factory = get_substrate(verbose=False)
+
+    # build the substrate network from this CPPN genome
+    net = net_factory(genome, config)
+
+    fitness_predict, outputs_predict = task_predict.evaluate(net, PRECOMPUTED_INPUTS)
+    fitness_tracking, outputs_tracking = task_tracking.evaluate(net, PRECOMPUTED_INPUTS)
+    fitness_mirror, outputs_mirror = task_mirror.evaluate(
+        net, PRECOMPUTED_MIRROR_INPUTS, PRECOMPUTED_FAKE_OUTPUTS
+    )
+    fitness_counterfactual, outputs_cf = task_counterfactual.evaluate(
+        net_factory, genome, config,
+        PRECOMPUTED_INPUTS, PRECOMPUTED_COUNTERFACTUALS
+    )
+    fitness_perturbation, outputs_perturb = task_perturbation.evaluate(
+        net_factory, genome, config, PRECOMPUTED_INPUTS
+    )
+
+    combined = (
+        0.35 * fitness_counterfactual +
+        0.25 * fitness_perturbation +
+        0.15 * fitness_predict +
+        0.15 * fitness_tracking +
+        0.10 * fitness_mirror
+    )
+
+    genome._outputs = outputs_cf
+    genome._fitness_components = {
+        "counterfactual": fitness_counterfactual,
+        "perturbation": fitness_perturbation,
+        "predict": fitness_predict,
+        "tracking": fitness_tracking,
+        "mirror": fitness_mirror,
+    }
+    # store substrate size for metrics
+    genome._substrate_nodes = substrate.n_total
+    genome._substrate_connections = int(np.count_nonzero(
+        net.weights
+    )) if hasattr(net, 'weights') else 0
+
+    return combined
+
+    return combined
+
+
 def evaluate_genomes(genomes, config):
-    """Batch evaluation function for NEAT."""
+    """Batch evaluation function for NEAT mode."""
     for genome_id, genome in genomes:
         genome.fitness = evaluate_genome(genome, config)
+
+
+def evaluate_genomes_hyperneat(genomes, config):
+    """Batch evaluation function for HyperNEAT mode."""
+    for genome_id, genome in genomes:
+        genome.fitness = evaluate_genome_hyperneat(genome, config)
 
 
 # ── Metrics Reporter ────────────────────────────────────────────────
@@ -186,10 +252,12 @@ class CStarReporter(neat.reporting.BaseReporter):
     All data goes to SQLite. Shell only shows progress + anomalies.
     """
 
-    def __init__(self, store: ExperimentStore, run_id: int, total_generations: int):
+    def __init__(self, store: ExperimentStore, run_id: int, total_generations: int,
+                 use_hyperneat: bool = False):
         self.store = store
         self.run_id = run_id
         self.total_generations = total_generations
+        self.use_hyperneat = use_hyperneat
         self.generation = 0
         self.history = []
         self.ratio_history = []
@@ -207,7 +275,10 @@ class CStarReporter(neat.reporting.BaseReporter):
         # in parallel mode, _outputs and _fitness_components are lost
         # re-evaluate just the best genome in the main process to recover them
         if not hasattr(best_genome, "_fitness_components") or best_genome._fitness_components is None:
-            evaluate_genome(best_genome, config)
+            if self.use_hyperneat:
+                evaluate_genome_hyperneat(best_genome, config)
+            else:
+                evaluate_genome(best_genome, config)
         
         # always log basic fitness
         entry = {
@@ -227,10 +298,20 @@ class CStarReporter(neat.reporting.BaseReporter):
             entry["fitness_perturbation"] = best_genome._fitness_components.get("perturbation")
 
         # genome size tracking
-        entry["best_genome_nodes"] = len(best_genome.nodes)
-        entry["best_genome_connections"] = sum(
-            1 for c in best_genome.connections.values() if c.enabled
-        )
+        if hasattr(best_genome, "_substrate_nodes"):
+            # HyperNEAT: report substrate size (the actual agent network)
+            entry["best_genome_nodes"] = best_genome._substrate_nodes
+            entry["best_genome_connections"] = getattr(best_genome, "_substrate_connections", 0)
+            entry["cppn_nodes"] = len(best_genome.nodes)
+            entry["cppn_connections"] = sum(
+                1 for c in best_genome.connections.values() if c.enabled
+            )
+        else:
+            # NEAT: report network directly
+            entry["best_genome_nodes"] = len(best_genome.nodes)
+            entry["best_genome_connections"] = sum(
+                1 for c in best_genome.connections.values() if c.enabled
+            )
 
         # full metrics only every MEASURE_INTERVAL (they're expensive)
         if gen % MEASURE_INTERVAL == 0:
@@ -250,9 +331,9 @@ class CStarReporter(neat.reporting.BaseReporter):
                 latest = events[-1]
                 if latest["generation"] == len(self.ratio_history) - 1:
                     self.anomaly_count += 1
-                    # clear progress bar line, print anomaly, progress resumes
-                    print(f"\r\033[K", end="")
-                    print(f"  *** ANOMALY #{self.anomaly_count} at gen {gen} | "
+                    # clear both progress lines, print anomaly, progress resumes
+                    print(f"\r\033[K\n\033[K\033[A", end="")
+                    print(f"\r\033[K  *** ANOMALY #{self.anomaly_count} at gen {gen} | "
                           f"E-ratio: {latest['ratio']:.4f} | "
                           f"z-score: {latest['z_score']:.2f}σ ***")
 
@@ -276,11 +357,9 @@ class CStarReporter(neat.reporting.BaseReporter):
             self._save_results()
 
     def _print_progress(self, entry):
-        """Single-line progress bar with key metrics."""
+        """Single-line progress bar. Fits within 120 chars."""
         gen = entry["generation"]
         pct = (gen + 1) / self.total_generations
-        filled = int(self.bar_width * pct)
-        bar = "█" * filled + "░" * (self.bar_width - filled)
 
         elapsed = entry["timestamp"]
         if gen > 0:
@@ -295,38 +374,38 @@ class CStarReporter(neat.reporting.BaseReporter):
             eta_str = "..."
 
         fit = entry["best_fitness"]
-        f_val = entry.get("fractal_dim")
         r_val = entry.get("r_score")
         e_val = entry.get("entropy_ratio")
-
-        # build compact metric string
         nodes = entry.get("best_genome_nodes", 0)
-        conns = entry.get("best_genome_connections", 0)
-        metrics = f"fit:{fit:.1f} net:{nodes}n/{conns}c"
-        if f_val is not None:
-            metrics += f" f:{f_val:.2f}"
+
+        # two-line display: bar on top, metrics below, both overwritten each tick
+        bar_width = 30
+        filled = int(bar_width * pct)
+        bar = "█" * filled + "░" * (bar_width - filled)
+
+        line1 = f"  {bar} {pct*100:5.1f}% | gen {gen}/{self.total_generations} | ETA {eta_str}"
+        line2 = f"  fit:{fit:.1f} | {nodes}n"
         if r_val is not None:
-            metrics += f" r:{r_val:.2f}"
+            line2 += f" | r:{r_val:.2f}"
         if e_val is not None:
-            metrics += f" E:{e_val:.3f}"
+            line2 += f" | E:{e_val:.3f}"
 
-        line = f"\r  {bar} {pct*100:5.1f}% | gen {gen}/{self.total_generations} | {metrics} | ETA {eta_str}"
-
-        # truncate to terminal width if needed
-        try:
-            term_width = os.get_terminal_size().columns
-            line = line[:term_width]
-        except OSError:
-            pass
-
-        print(line, end="", flush=True)
+        # clear both lines and rewrite
+        # move up one line, clear it, print line1, move to next line, clear it, print line2
+        print(f"\r\033[K{line1}\n\033[K{line2}\033[A", end="", flush=True)
 
     def _compute_metrics(self, genome, config):
         """Compute f, r, and entropy ratio for the best genome."""
         metrics = {}
 
-        net = neat.nn.RecurrentNetwork.create(genome, config)
-        adj = self._genome_to_adjacency(genome, config)
+        if self.use_hyperneat:
+            # build substrate network and use its weight matrix
+            substrate, net_factory = get_substrate()
+            net = net_factory(genome, config)
+            adj = net.weights
+        else:
+            net = neat.nn.RecurrentNetwork.create(genome, config)
+            adj = self._genome_to_adjacency(genome, config)
 
         if adj is not None and adj.shape[0] >= 4:
             metrics["fractal_dim"] = fractal_dimension(adj)
@@ -389,6 +468,16 @@ class CStarReporter(neat.reporting.BaseReporter):
         print("  WARNING: Complete extinction event. Resetting population.")
 
 
+# ── Silent Checkpointer ────────────────────────────────────────────
+
+class SilentCheckpointer(neat.Checkpointer):
+    """Checkpointer that doesn't print to stdout."""
+    def save_checkpoint(self, config, population, species_set, generation):
+        import io, contextlib
+        with contextlib.redirect_stdout(io.StringIO()):
+            super().save_checkpoint(config, population, species_set, generation)
+
+
 # ── Main ────────────────────────────────────────────────────────────
 
 def run(
@@ -399,11 +488,23 @@ def run(
     workers: int = None,
     pop_size: int = None,
     no_gpu: bool = False,
+    gpu_only: bool = False,
+    use_hyperneat: bool = False,
+    hidden_size: int = 24,
 ):
     # system info
     print_system_info()
 
-    config_path = os.path.join(os.path.dirname(__file__), "neat_config.ini")
+    # select config file based on mode
+    if use_hyperneat:
+        config_path = os.path.join(os.path.dirname(__file__), "cppn_config.ini")
+        print(f"Mode: HyperNEAT (CPPN -> {4 + hidden_size*2 + 4} node substrate)")
+        # initialize substrate early so it prints info
+        get_substrate(hidden_size)
+    else:
+        config_path = os.path.join(os.path.dirname(__file__), "neat_config.ini")
+        print("Mode: NEAT (direct encoding)")
+
     config = neat.Config(
         neat.DefaultGenome,
         neat.DefaultReproduction,
@@ -424,7 +525,6 @@ def run(
     # initialize persistent storage
     store = ExperimentStore(db_path)
 
-    # read config file as dict for storage
     config_dict = {
         "pop_size": config.pop_size,
         "generations": generations,
@@ -432,8 +532,9 @@ def run(
         "genome_save_interval": GENOME_SAVE_INTERVAL,
         "checkpoint": checkpoint,
         "workers": workers or multiprocessing.cpu_count(),
+        "mode": "hyperneat" if use_hyperneat else "neat",
+        "hidden_size": hidden_size if use_hyperneat else None,
     }
-    # include NEAT genome config params
     for param in ["conn_add_prob", "conn_delete_prob", "node_add_prob",
                    "node_delete_prob", "weight_mutate_rate", "bias_mutate_rate"]:
         val = getattr(config.genome_config, param, None)
@@ -449,45 +550,82 @@ def run(
     else:
         pop = neat.Population(config)
 
-    # attach reporters (no StdOutReporter - progress bar handles display)
-    cstar_reporter = CStarReporter(store, run_id, generations)
+    # attach reporters
+    cstar_reporter = CStarReporter(store, run_id, generations, use_hyperneat=use_hyperneat)
     pop.add_reporter(cstar_reporter)
 
     os.makedirs(CHECKPOINT_DIR, exist_ok=True)
-    checkpointer = neat.Checkpointer(
+
+    checkpointer = SilentCheckpointer(
         generation_interval=SAVE_INTERVAL,
         filename_prefix=os.path.join(CHECKPOINT_DIR, "gen_"),
     )
     pop.add_reporter(checkpointer)
 
-    # run evolution
+    # select evaluation function
     num_workers = workers or multiprocessing.cpu_count()
 
-    # determine evaluation strategy: GPU > CPU parallel > CPU serial
-    use_gpu = False
-    if not no_gpu:
-        try:
-            from gpu_evaluator import HAS_TORCH, create_gpu_evaluate_function, get_device
-            if HAS_TORCH:
-                import torch
-                if torch.cuda.is_available():
-                    use_gpu = True
-        except ImportError:
-            pass
+    if use_hyperneat:
+        # HyperNEAT: check for GPU first (ideal case - fixed 56x56 matrices)
+        hn_gpu = False
+        if gpu_only or (not no_gpu):
+            try:
+                from gpu_evaluator import HAS_TORCH, create_hyperneat_gpu_evaluate_function
+                if HAS_TORCH:
+                    import torch
+                    if torch.cuda.is_available():
+                        hn_gpu = True
+            except ImportError:
+                pass
 
-    if use_gpu:
-        # auto-scale max_nodes based on expected network growth
-        max_nodes = 128  # enough for networks up to 128 nodes
-        gpu_eval_fn = create_gpu_evaluate_function(
-            config, PRECOMPUTED_INPUTS, PRECOMPUTED_COUNTERFACTUALS,
-            PRECOMPUTED_MIRROR_INPUTS, PRECOMPUTED_FAKE_OUTPUTS,
-            max_nodes=max_nodes,
-        )
-        eval_mode = "GPU"
-    elif num_workers > 1:
-        eval_mode = f"CPU x{num_workers}"
+        if hn_gpu:
+            eval_fn = create_hyperneat_gpu_evaluate_function(
+                PRECOMPUTED_INPUTS, PRECOMPUTED_COUNTERFACTUALS,
+                PRECOMPUTED_MIRROR_INPUTS, PRECOMPUTED_FAKE_OUTPUTS,
+                hidden_size=hidden_size,
+            )
+            if eval_fn is not None:
+                eval_mode = "HyperNEAT GPU"
+            else:
+                hn_gpu = False
+
+        if not hn_gpu:
+            if gpu_only:
+                print("WARNING: --gpu-only requested but GPU not available. Using CPU.")
+            eval_mode = f"HyperNEAT CPU x{num_workers}"
+            if num_workers > 1:
+                pe = neat.ParallelEvaluator(num_workers, evaluate_genome_hyperneat)
+                eval_fn = pe.evaluate
+            else:
+                eval_fn = evaluate_genomes_hyperneat
     else:
-        eval_mode = "CPU serial"
+        # NEAT: check for GPU, fall back to CPU parallel
+        use_gpu = False
+        if gpu_only or (not no_gpu):
+            try:
+                from gpu_evaluator import HAS_TORCH, create_gpu_evaluate_function
+                if HAS_TORCH:
+                    import torch
+                    if torch.cuda.is_available():
+                        use_gpu = True
+            except ImportError:
+                pass
+
+        if use_gpu:
+            max_nodes = 128
+            eval_fn = create_gpu_evaluate_function(
+                config, PRECOMPUTED_INPUTS, PRECOMPUTED_COUNTERFACTUALS,
+                PRECOMPUTED_MIRROR_INPUTS, PRECOMPUTED_FAKE_OUTPUTS,
+                max_nodes=max_nodes,
+            )
+            eval_mode = "GPU"
+        elif num_workers > 1:
+            pe = neat.ParallelEvaluator(num_workers, evaluate_genome)
+            eval_fn = pe.evaluate
+            eval_mode = f"CPU x{num_workers}"
+        else:
+            eval_fn = evaluate_genomes
+            eval_mode = "CPU serial"
 
     print(f"\nC* Detection Experiment (run #{run_id})")
     print(f"  {config.pop_size} agents | {generations} generations | {eval_mode}")
@@ -496,13 +634,7 @@ def run(
     print()
 
     try:
-        if use_gpu:
-            winner = pop.run(gpu_eval_fn, generations)
-        elif num_workers > 1:
-            pe = neat.ParallelEvaluator(num_workers, evaluate_genome)
-            winner = pop.run(pe.evaluate, generations)
-        else:
-            winner = pop.run(evaluate_genomes, generations)
+        winner = pop.run(eval_fn, generations)
     except KeyboardInterrupt:
         print(f"\r\033[K")
         print("Interrupted. Saving progress...")
@@ -549,6 +681,12 @@ if __name__ == "__main__":
                         help="Population size (default: auto-scale based on RAM)")
     parser.add_argument("--no-gpu", action="store_true",
                         help="Force CPU evaluation even if GPU is available")
+    parser.add_argument("--gpu-only", action="store_true",
+                        help="Force GPU evaluation for all tasks")
+    parser.add_argument("--hyperneat", action="store_true",
+                        help="Use HyperNEAT (CPPN generates large substrate networks)")
+    parser.add_argument("--hidden-size", type=int, default=24,
+                        help="Nodes per hidden layer in HyperNEAT substrate (default: 24)")
     args = parser.parse_args()
 
     run(
@@ -559,4 +697,7 @@ if __name__ == "__main__":
         workers=args.workers,
         pop_size=args.pop_size,
         no_gpu=args.no_gpu,
+        gpu_only=args.gpu_only,
+        use_hyperneat=args.hyperneat,
+        hidden_size=args.hidden_size,
     )
