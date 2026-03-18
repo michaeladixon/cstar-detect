@@ -1,0 +1,300 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{natbib}
+\usepackage{authblk}
+\usepackage{colortbl}
+
+\title{Information Channel Dependency Fragility\\in Evolved Cooperative Multi-Agent Resource Systems}
+
+\author{Michael Dixon}
+\affil{Independent Researcher, Coraopolis, PA, USA}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study how information structure determines cooperative behavior and communication dependency in evolved multi-agent systems sharing a common-pool resource. Using an evolutionary framework with configurable observability, signal channels, self-modeling modules, and selection regimes, we conduct systematic ablations across 30 runs (6 conditions $\times$ 5 seeds) and a noise gradient sweep (11 levels $\times$ 3 seeds). We report three findings. First, information topology---specifically partial vs.\ full observability---is the strongest predictor of cooperative outcomes, exceeding the effects of selection regime and communication availability. Second, agents that evolve with available communication channels integrate those channels into their policies even when cooperation is achievable without them, forming what we term \textit{dependency fragility}. Third, corrupting an established channel degrades system performance more than removing it: under signal corruption, group reward decreased by 57\% and pool collapse rose from 0\% to 33\%, while signal removal caused only modest effects. We additionally observe that self-modeling capacity functions as a signal interpretation mechanism, modularly separable from cooperative behavior. These findings suggest that channel integrity, not channel capacity, should be a primary design concern in cooperative multi-agent systems.
+\end{abstract}
+
+\section{Introduction}
+
+Multi-agent cooperation is a central problem in artificial intelligence. When autonomous agents share resources, the mechanisms that sustain cooperation and the conditions under which cooperation degrades are of both theoretical and practical importance. Prior work has identified communication as a key enabler of coordination \citep{foerster2016learning,lazaridou2017multi,mordatch2018emergence}, with emergent protocols arising under appropriate pressure.
+
+Less attention has been paid to the \textit{fragility} introduced when agents develop communication dependency. In deployed systems, channels degrade, suffer interference, or carry adversarial content. Understanding how evolved cooperative systems respond to channel corruption---as distinct from channel absence---is relevant to deploying multi-agent systems in unreliable environments.
+
+We present an evolutionary multi-agent framework with configurable observability, communication, self-modeling, and selection. Through systematic ablation, we isolate the contributions of each mechanism. Our principal finding is an asymmetry between channel absence and channel corruption: agents that evolve with functional channels become dependent on them, and corrupting those channels produces worse outcomes than removing them. We term this \textit{dependency fragility}: the tendency of adaptive systems to integrate available information sources into decision policies, creating vulnerabilities that did not exist before the channel was introduced.
+
+\section{Related Work}
+
+\subsection{Emergent Communication}
+Emergent communication has been studied in reinforcement learning \citep{foerster2016learning,sukhbaatar2016learning} and evolutionary \citep{mordatch2018emergence} settings. \citet{lazaridou2017multi} showed that agents develop referential communication under task pressure. This literature focuses on when and how communication \textit{emerges}; our work examines what happens when established channels are \textit{corrupted}, a question largely unaddressed in this line of research.
+
+\subsection{Common-Pool Resource Games}
+The tragedy of the commons \citep{hardin1968tragedy} provides our resource dynamics. Computational studies have examined institutional rules \citep{ostrom1990governing}, punishment \citep{fehr2002altruistic}, and group selection \citep{boyd1990group} as cooperation mechanisms. Our contribution focuses on information structure and channel integrity rather than institutional design.
+
+\subsection{Robustness in Multi-Agent Systems}
+Adversarial robustness work has focused on policy perturbation \citep{gleave2020adversarial} and environment manipulation. The vulnerability we identify---dependency fragility from channel corruption---relates to sensor corruption in robust control theory and Byzantine fault tolerance in distributed systems. Our evolutionary framework provides a complementary perspective on how such dependencies form organically.
+
+\section{Methods}
+
+\subsection{Reporting Conventions}
+All reported metrics are computed over the final generation of each run. Cooperation score is signed: positive indicates net contribution to the resource pool, negative indicates net harvesting beyond sustainable levels (see Section~\ref{sec:fitness}). Note that the baseline condition produces cooperation near zero ($C = -0.018$), indicating near-neutral resource use rather than active cooperation or exploitation. Values are reported as mean $\pm$ standard deviation across seeds. All numerical claims reference Tables~\ref{tab:ablation_results}--\ref{tab:noise}.
+
+\subsection{Agent Architecture}
+Each agent is a single-hidden-layer neural network ($d_h = 32$) with four output heads:
+\begin{itemize}
+    \item \textbf{Action head}: $\mathbf{a}_t = \tanh(W_a \mathbf{h}_t + b_a) \in [-1, 1]^{d_w}$, resource allocation
+    \item \textbf{Signal head}: $\mathbf{s}_t = \tanh(W_s \mathbf{h}_t + b_s) \in [-1, 1]^{d_s}$, broadcast to group
+    \item \textbf{Self-model head}: $\hat{\mathbf{a}}_{t+1} = \tanh(W_m \mathbf{h}_t + b_m)$, predicted next action
+    \item \textbf{Memory update}: $\mathbf{m}_{t+1} = \tanh(W_r \mathbf{h}_t + b_r)$, recurrent state
+\end{itemize}
+where $\mathbf{h}_t = \tanh(W_h [\mathbf{o}_t; \bar{\mathbf{s}}_{t-1}; \mathbf{m}_t] + b_h)$, with $\mathbf{o}_t$ the observation, $\bar{\mathbf{s}}_{t-1}$ the mean received signal, and $\mathbf{m}_t$ the memory. Total parameters per agent: $\approx$1,500. $d_w = 4$, $d_s = 4$, $d_m = 8$.
+
+\subsection{Environment}
+\label{sec:environment}
+
+\textbf{Resource dynamics.} The environment contains $N$ regions (one per agent), each with resource vector $\mathbf{r}_i \in \mathbb{R}^{d_w}$, capacity $R_{\max} = 10$, and region-specific regeneration rate $\rho_i \sim U(0.01, 0.04)$. Each timestep, after agent actions:
+\begin{equation}
+    \mathbf{r}_i^{(t+1)} = \min\!\Big(\mathbf{r}_i^{(t)} - \mathbf{a}_i^{(t)} + \rho_i (R_{\max} - \mathbf{r}_i^{(t)}),\; R_{\max}\Big)
+\end{equation}
+where $\mathbf{a}_i^{(t)}$ is agent $i$'s harvest (positive) or contribution (negative), clamped to available resources.
+
+\textbf{Pool collapse.} Global pool health is $H = \frac{1}{N d_w R_{\max}} \sum_{i=1}^{N} \sum_{j=1}^{d_w} r_{i,j}$. If $H < 0.35$, the pool collapses: all agents receive zero reward for remaining timesteps.
+
+\textbf{Observability.} Under \textit{partial observability}, agent $i$ observes only $\mathbf{r}_i / R_{\max}$. Global health $H$, other regions $\mathbf{r}_{j \neq i}$, and other agents' actions are hidden. Under \textit{full observability}, all agents observe the concatenated state $[\mathbf{r}_1; \ldots; \mathbf{r}_N] / R_{\max}$.
+
+\textbf{Communication.} Each agent broadcasts $\mathbf{s}_t \in [-1,1]^{d_s}$. All agents receive $\bar{\mathbf{s}}_t = \frac{1}{N}\sum_i \mathbf{s}_{i,t}$ at the next timestep.
+
+\textbf{Coordination bonus.} Group reward includes $0.5 / (\text{Var}(\{||\mathbf{a}_i||_1\}_i) + 0.1)$, rewarding low variance in harvest magnitudes.
+
+Episodes run for $T = 20$ timesteps. Initial resources are drawn from $U(0.3, 0.7) \cdot R_{\max}$ per region.
+
+\subsection{Fitness and Cooperation Metric}
+\label{sec:fitness}
+
+Agent fitness combines five terms:
+\begin{equation}
+    F_i = 0.3 F_{\text{ind},i} + 0.3 F_{\text{grp}} + 0.2 F_{\text{self},i} + 0.1 C_i + 0.1 S_i
+\end{equation}
+where $F_{\text{ind},i} = \sum_t \sum_j a_{i,j}^{(t)}$ (cumulative harvest), $F_{\text{grp}} = H \cdot 2$ (pool health bonus, per-agent share), $F_{\text{self},i} = (||\hat{\mathbf{a}}_{t} - \mathbf{a}_{t}||^2_{\text{avg}} + 0.01)^{-1}$ (self-model accuracy), $S_i$ is signal consistency (inverse variance over time).
+
+\textbf{Cooperation metric:}
+\begin{equation}
+    C_i = \frac{1}{T} \sum_{t=1}^{T} \Big(-\sum_j a_{i,j}^{(t)}\Big)
+\end{equation}
+This is the average per-timestep net contribution. $C_i > 0$ indicates the agent contributes more than it harvests (cooperative). $C_i < 0$ indicates net extraction (exploitative). $C_i = 0$ indicates neutral resource use.
+
+Under group selection, group fitness is $\min_i F_i$, penalizing groups containing any low-fitness member.
+
+\subsection{Evolution}
+Populations of 100 agents evolve for 500 generations. Each generation, agents are randomly assigned to groups of 5. Under group selection, the top 20\% of groups (by minimum member fitness) reproduce. Under individual selection, the top 40 individuals reproduce. Offspring: Gaussian mutation $\mathcal{N}(0, 0.05^2)$ on all parameters. No crossover.
+
+\textbf{Reproducibility.} Each condition is run with deterministic seeds (42--46 for 5-seed conditions, 42--44 for 3-seed conditions). Implementation in Python 3.13 with PyTorch (optional GPU) and NumPy. Runtime: approximately 76 seconds per 500-generation run on an Intel i7-13700K with 64GB RAM and NVIDIA RTX 4080 Super.
+
+\subsection{Signal Analysis Metrics}
+\label{sec:signal_analysis}
+
+Communication is assessed via four information-theoretic metrics computed at 10 evenly-spaced checkpoints during evolution:
+
+\textbf{Signal--action predictability:} $\text{MI}(\mathbf{s}_{i,t}; \mathbf{a}_{i,t+1})$, discretized into 5 bins, compared against a shuffled-signal baseline where signal assignment is randomized across agents.
+
+\textbf{Listener sensitivity:} $\text{MI}(\bar{\mathbf{s}}_{t}; \mathbf{a}_{i,t})$, measuring whether received signals influence action selection.
+
+\textbf{Signal--world MI:} $\text{MI}(\mathbf{s}_{i,t}; \mathbf{o}_{i,t})$, measuring whether signals encode the sender's observed state.
+
+\textbf{Protocol stability:} $D_{\text{KL}}(p_{\text{late}} \| p_{\text{early}})$ between signal distributions in the first and second halves of logged episodes; reported as $(D_{\text{KL}} + 0.01)^{-1}$.
+
+All MI estimates use first-dimension projections discretized into 5 uniform bins. This is a coarse approximation; higher-dimensional MI estimation (e.g., $k$-nearest-neighbor estimators) is left to future work. Results should be interpreted comparatively across conditions rather than as absolute information-theoretic quantities.
+
+\subsection{Ablation Design}
+\label{sec:ablation}
+
+Six conditions are evaluated (Table~\ref{tab:ablation_design}), each with 5 random seeds (30 total runs):
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Condition} & \textbf{Partial Obs} & \textbf{Group Sel} & \textbf{Signal} & \textbf{Self-Model} \\
+\midrule
+Baseline & \checkmark & \checkmark & Normal & Normal \\
+No Signal & \checkmark & \checkmark & Zeroed & Normal \\
+Shuffled Signal & \checkmark & \checkmark & Replaced$^*$ & Normal \\
+No Self-Model & \checkmark & \checkmark & Normal & Zeroed \\
+Individual Selection & \checkmark & --- & Normal & Normal \\
+Full Observability & --- & \checkmark & Normal & Normal \\
+\bottomrule
+\end{tabular}
+\caption{Ablation conditions. $^*$\textit{Shuffled Signal}: at each timestep, the received signal $\bar{\mathbf{s}}_t$ is replaced with i.i.d.\ $\mathcal{N}(0,1)$ noise, independent of any agent's actual signal. The sender still produces signals normally, but receivers observe uncorrelated noise. This corrupts the channel without disabling the sender's signal head.}
+\label{tab:ablation_design}
+\end{table}
+
+\textbf{Noise gradient sweep.} We additionally vary corruption level $\alpha \in [0, 1]$, replacing the received signal with $(1 - \alpha)\bar{\mathbf{s}}_t + \alpha \boldsymbol{\epsilon}$, where $\boldsymbol{\epsilon} \sim \mathcal{N}(0, 1)$. This interpolates between clean reception ($\alpha = 0$) and pure noise ($\alpha = 1$). Eleven levels are tested with 3 seeds each (33 runs).
+
+\subsection{Self-Model Metric}
+\label{sec:selfmodel}
+
+Self-model accuracy measures how well the agent's self-model head predicts its own next action:
+\begin{equation}
+    F_{\text{self},i} = \left(\frac{1}{T-1} \sum_{t=1}^{T-1} ||\hat{\mathbf{a}}_{i,t+1} - \mathbf{a}_{i,t+1}||^2 + 0.01\right)^{-1}
+\end{equation}
+This is inverse mean squared prediction error, so higher values indicate better self-prediction. The metric is bounded: a random predictor on tanh-bounded actions achieves $F_{\text{self}} \approx 1.0$ (chance level). Values near 100 indicate near-perfect self-prediction. We observe bimodal distributions across seeds (either $\approx 100$ or $\approx 1$), suggesting that self-modeling is a bistable attractor in the fitness landscape: one regime in which predictive self-modeling is exploited by evolution, and one in which it is evolutionarily discarded in favor of reactive strategies. We discuss this in Section~\ref{sec:limitations}.
+
+\section{Results}
+
+\subsection{Ablation Results}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Condition} & \textbf{Coop.\ $C$} & \textbf{Self-Model} & \textbf{Group Rwd} & \textbf{Collapse} & \textbf{Listener MI} \\
+\midrule
+Baseline & $-0.018 \pm 0.10$ & $78.7 \pm 39.2$ & $23.7 \pm 0.1$ & 0\% & $0.335 \pm 0.40$ \\
+No Signal & $-0.451 \pm 0.60$ & $60.3 \pm 48.6$ & $21.9 \pm 2.3$ & 2\% & $0.000$ \\
+\rowcolor{red!8} Shuffled Signal & $-1.080 \pm 0.20$ & $0.6 \pm 0.0$ & $10.1 \pm 2.0$ & 33\% & $0.008 \pm 0.00$ \\
+No Self-Model & $0.047 \pm 0.00$ & $1.0 \pm 0.0$ & $24.1 \pm 0.3$ & 0\% & $0.152 \pm 0.10$ \\
+Individual Sel. & $-2.019 \pm 1.80$ & $100.0 \pm 0.0$ & $11.8 \pm 10.1$ & 60\% & $0.111 \pm 0.10$ \\
+Full Obs. & $0.826 \pm 2.10$ & $3.5 \pm 5.3$ & $2.5 \pm 2.0$ & 32\% & $0.160 \pm 0.10$ \\
+\bottomrule
+\end{tabular}
+\caption{Ablation results (mean $\pm$ std across 5 seeds, 500 generations). All values computed at final generation. Shuffled signal condition highlighted.}
+\label{tab:ablation_results}
+\end{table}
+
+\subsubsection{Channel Corruption vs.\ Channel Absence}
+Signal removal (No Signal) produced modest degradation: cooperation shifted from near-neutral ($-0.018$) to mildly exploitative ($-0.451$), group reward from 23.7 to 21.9, with near-zero collapse. Signal corruption (Shuffled Signal) produced substantially larger effects: cooperation fell to $-1.080$, group reward to 10.1 (57\% reduction from baseline), and collapse rose to 33\%. The corruption condition showed the lowest cross-seed variance on cooperation ($\pm 0.20$) and self-model ($\pm 0.0$), suggesting this is the most reproducible effect in the study. This asymmetry---corruption causing greater degradation than absence---is consistent with the dependency fragility mechanism described in Section~\ref{sec:dep_fragility}.
+
+\subsubsection{Information Topology}
+Full observability yielded the lowest group reward ($2.5 \pm 2.0$) across all conditions. Under full observability, no agent lacks information about global state, eliminating coordination pressure from asymmetry. With complete information, agents can observe and react to each other's harvesting in real time, leading to competitive racing dynamics where each agent accelerates extraction before others deplete the pool. Cooperation variance was high ($\pm 2.10$), indicating seed-dependent outcomes. The group reward effect was larger than any signal or selection manipulation.
+
+\subsubsection{Self-Model as Signal Decoder}
+Removing the self-model module did not impair cooperation ($0.047 \pm 0.0$) or group reward ($24.1 \pm 0.3$, the highest of any condition). Listener MI decreased from 0.335 to 0.152, consistent with reduced signal interpretation capacity. This correlation suggests a modular separation in which self-modeling is associated with enhanced communication utilization, though we cannot rule out that the self-model head's capacity is being repurposed for other functions in the baseline condition.
+
+\subsubsection{Selection Regime}
+Individual selection produced cooperation of $-2.019 \pm 1.80$ with 60\% collapse. The high variance indicates that outcomes are seed-dependent: some populations achieved cooperation, others did not. Group selection appears to stabilize cooperative outcomes (reducing variance) rather than being strictly necessary for cooperation under these environmental mechanics.
+
+\subsection{Noise Gradient}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Noise $\alpha$} & \textbf{Coop.\ $C$} & \textbf{Self-Model} & \textbf{Group Rwd} & \textbf{Collapse} \\
+\midrule
+0\% & $0.017 \pm 0.03$ & $97.7 \pm 1.0$ & $23.7 \pm 0.1$ & 0\% \\
+10\% & $-0.027 \pm 0.11$ & $65.4 \pm 45.9$ & $23.9 \pm 0.5$ & 3\% \\
+20\% & $-0.054 \pm 0.04$ & $4.0 \pm 5.0$ & $22.8 \pm 0.5$ & 0\% \\
+40\% & $-0.033 \pm 0.04$ & $1.0 \pm 0.7$ & $23.6 \pm 0.5$ & 2\% \\
+50\% & $0.037 \pm 0.04$ & $33.6 \pm 47.0$ & $22.6 \pm 1.0$ & 0\% \\
+75\% & $-0.443 \pm 0.50$ & $0.8 \pm 0.2$ & $17.6 \pm 6.9$ & 12\% \\
+100\% & $-1.220 \pm 0.06$ & $0.6 \pm 0.0$ & $11.6 \pm 1.1$ & 33\% \\
+\bottomrule
+\end{tabular}
+\caption{Noise gradient (mean $\pm$ std, 3 seeds, selected levels). Gradual degradation is observed with qualitative clustering into three regions: resilience (0--50\%), fragility (50--75\%), and failure ($>$75\%).}
+\label{tab:noise}
+\end{table}
+
+The noise gradient does not show a sharp phase transition. Instead, we observe gradual degradation with qualitative clustering into three regions. From $\alpha = 0$ to $0.5$, the system is \textbf{resilient}: cooperation remains near zero, group reward stays above 22, and collapse is rare. From $\alpha = 0.5$ to $0.75$, the system enters a \textbf{fragility} zone: group reward variance increases ($\pm 6.9$ at $\alpha = 0.75$), collapse begins (12\%), and cooperation turns negative. Above $\alpha = 0.75$, the system \textbf{fails}: cooperation reaches $-1.22 \pm 0.06$, group reward falls to $11.6 \pm 1.1$, and 33\% of episodes end in collapse. We emphasize that these boundaries are approximate and descriptive rather than formally derived thresholds.
+
+Self-model accuracy is bimodal rather than gradual: at most noise levels, individual seeds produce values near either 100 or 1, with population-level means reflecting the proportion of seeds in each attractor rather than smooth degradation.
+
+\section{Discussion}
+
+\subsection{Dependency Fragility}
+\label{sec:dep_fragility}
+
+Our principal finding is the asymmetry between channel absence and channel corruption. Under channel absence, agents that never developed channel-dependent policies performed modestly below baseline. Under channel corruption, agents that had integrated the channel into their policies received actively misleading input, degrading coordination below what would occur with no channel at all.
+
+We propose the term \textit{dependency fragility} for this phenomenon: adaptive systems that integrate available information sources into decision policies create vulnerabilities proportional to their degree of integration. The vulnerability is asymmetric because absence triggers fallback behavior while corruption activates the channel-dependent policy pathway with adversarial input.
+
+This has engineering implications for multi-agent system design. Standard fault tolerance handles missing data through graceful degradation. Channel corruption requires a qualitatively different response: corruption detection, channel validation, or policies that maintain channel-independent fallback capabilities. Our results suggest that systems designed with ``nice-to-have'' communication channels may develop harder dependencies than intended.
+
+\subsection{Information Topology as Primary Driver}
+
+Across all conditions, observability structure produced the largest effects on group reward. Under partial observability, agents developed resource restraint regardless of selection regime or communication availability. Under full observability, group reward collapsed to $2.5 \pm 2.0$ under all configurations tested. This is consistent with findings in common-pool resource theory \citep{ostrom1990governing}, where local monitoring and limited information promote sustainable management. In our setting, information constraints appear to function as a cooperation mechanism independent of incentive design.
+
+\subsection{Modular Role of Self-Modeling}
+
+Self-modeling showed a functional separation from cooperation: removing it did not impair cooperative outcomes but was associated with reduced listener sensitivity (MI from 0.335 to 0.152). This is consistent with self-modeling functioning as a signal decoder, though the correlation does not establish that signal decoding is the sole or primary role of the self-model head. The modular nature of this separation---cooperation without communication, communication without self-modeling, self-modeling associated with enhanced communication---is suggestive of hierarchical organization, though we note these are simple agents and the analogy to biological cognition is limited.
+
+\subsection{Limitations}
+\label{sec:limitations}
+
+Several factors constrain generality. Agent architecture is simple ($\sim$1,500 parameters, single hidden layer). Evolution uses mutation only. The environment, while capturing essential commons dynamics, is stylized with a specific collapse threshold and regeneration model. MI estimates use 5-bin first-dimension projections, providing only coarse approximations; comparative conclusions across conditions are more reliable than absolute MI values.
+
+Self-model accuracy shows bimodal distributions (near 0 or 100) across seeds in multiple conditions. We interpret this as bistability: the fitness landscape contains two attractors---one in which predictive self-modeling is exploited by evolution, and one in which it is evolutionarily discarded in favor of reactive strategies. Mutation pressure and initial conditions determine which attractor a given seed reaches. This warrants investigation with larger seed counts and analysis of the fitness landscape geometry around the self-model module.
+
+Statistical reporting uses mean $\pm$ std without formal hypothesis testing or effect sizes. A full statistical treatment with significance tests (corrected for multiple comparisons) and confidence intervals is needed before final publication. The current results should be interpreted as effect magnitude estimates requiring formal validation.
+
+The noise gradient did not produce a sharp phase transition, limiting threshold-based claims. The three-region characterization (resilience, fragility, failure) is a qualitative description of gradual degradation rather than formally derived regime boundaries.
+
+Future work should replicate with gradient-based training (MARL), larger populations, longer horizons, and more complex environments. Runtime causal tests (silencing channels after convergence, injecting graded noise mid-episode) would strengthen causal claims beyond the ablation design used here.
+
+\section{Conclusion}
+
+We have presented evidence that information channel dependency fragility is a reproducible phenomenon in evolved cooperative multi-agent systems. Agents develop reliance on communication channels even when cooperation does not require them, and corruption of those channels produces disproportionate degradation relative to channel absence. Information topology (observability structure) is the strongest predictor of cooperative behavior in our setting, while self-modeling serves a modular role as a signal interpretation mechanism. These results suggest that channel integrity---not channel capacity---should be a primary design concern in cooperative multi-agent systems.
+
+Code and data: \url{https://github.com/michaeladixon/cstar-detect}
+
+\bibliographystyle{plainnat}
+\begin{thebibliography}{9}
+
+\bibitem[Boyd and Richerson(1990)]{boyd1990group}
+Boyd, R. and Richerson, P.~J.
+\newblock Group selection among alternative evolutionarily stable strategies.
+\newblock \emph{J.\ Theoretical Biology}, 145(3):331--342, 1990.
+
+\bibitem[Fehr and G{\"a}chter(2002)]{fehr2002altruistic}
+Fehr, E. and G{\"a}chter, S.
+\newblock Altruistic punishment in humans.
+\newblock \emph{Nature}, 415(6868):137--140, 2002.
+
+\bibitem[Foerster et~al.(2016)]{foerster2016learning}
+Foerster, J., Assael, Y.~M., de~Freitas, N., and Whiteson, S.
+\newblock Learning to communicate with deep multi-agent reinforcement learning.
+\newblock In \emph{NeurIPS}, 2016.
+
+\bibitem[Gleave et~al.(2020)]{gleave2020adversarial}
+Gleave, A., Dennis, M., Wild, C., Kant, N., Levine, S., and Russell, S.
+\newblock Adversarial policies: Attacking deep reinforcement learning.
+\newblock In \emph{ICLR}, 2020.
+
+\bibitem[Hardin(1968)]{hardin1968tragedy}
+Hardin, G.
+\newblock The tragedy of the commons.
+\newblock \emph{Science}, 162(3859):1243--1248, 1968.
+
+\bibitem[Lazaridou et~al.(2017)]{lazaridou2017multi}
+Lazaridou, A., Peysakhovich, A., and Baroni, M.
+\newblock Multi-agent cooperation and the emergence of (natural) language.
+\newblock In \emph{ICLR}, 2017.
+
+\bibitem[Mordatch and Abbeel(2018)]{mordatch2018emergence}
+Mordatch, I. and Abbeel, P.
+\newblock Emergence of grounded compositional language in multi-agent populations.
+\newblock In \emph{AAAI}, 2018.
+
+\bibitem[Ostrom(1990)]{ostrom1990governing}
+Ostrom, E.
+\newblock \emph{Governing the Commons}.
+\newblock Cambridge University Press, 1990.
+
+\bibitem[Sukhbaatar et~al.(2016)]{sukhbaatar2016learning}
+Sukhbaatar, S., Szlam, A., and Fergus, R.
+\newblock Learning multiagent communication with backpropagation.
+\newblock In \emph{NeurIPS}, 2016.
+
+\end{thebibliography}
+
+\end{document}
