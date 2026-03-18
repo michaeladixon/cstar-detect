@@ -224,7 +224,7 @@ class ExperimentStore:
                 time.time(),
                 entropy_ratio,
                 z_score,
-                json.dumps(context) if context else None,
+                json.dumps(context, default=lambda x: float(x) if hasattr(x, 'item') else str(x)) if context else None,
             ),
         )
         # update run anomaly count

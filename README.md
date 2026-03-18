@@ -1,39 +1,46 @@
 # C*-Detect
 
-**An experimental framework for detecting consciousness phase transitions in evolving neural networks.**
+**An experimental platform for evolving neural networks under selection pressure and measuring emergent cooperation, self-modeling, and information-theoretic properties.**
 
-Based on the Resonance Threshold framework: consciousness emerges as a phase transition when a system's energy density (E) multiplied by its complexity function Ω(f, r) exceeds a critical threshold C*.
+## Overview
 
-- **f** = fractal dimension of the network's information topology
-- **r** = reflexivity depth (how deeply the network models itself)
+This project started as an exploration of consciousness as phase transition (see the [Medium article](https://medium.com)). Through iterative experimentation, it evolved into a platform with two distinct experiment tracks:
 
-## What This Does
+1. **Neuroevolution experiments** (NEAT / HyperNEAT) exploring whether reflexivity and self-modeling emerge under targeted selection pressure
+2. **Multi-agent cooperation experiments** exploring how selection regime and environment structure determine whether cooperation or exploitation evolves
 
-Evolves a population of small recurrent neural networks using NEAT (NeuroEvolution of Augmenting Topologies) under selection pressure that specifically rewards **self-modeling** ability. Measures three metrics every few generations:
+### Key findings so far
 
-1. **Fractal dimension** of each network's topology (box-covering algorithm)
-2. **Reflexivity depth** (feedback loop nesting, cycle structure, self-reference)
-3. **Entropy ratio** (actual output entropy / architectural maximum entropy)
-
-The entropy ratio is the key metric. If a system is purely computational, its output information is bounded by its architecture. If the ratio spikes discontinuously in a way that can't be explained by structural changes, something anomalous is happening.
+- Under individual selection, evolution always finds reactive shortcuts that avoid self-modeling, regardless of task design
+- NEAT agents actively shrink their networks to minimize complexity, discarding reflexivity even when fitness tasks reward it
+- HyperNEAT substrates maintain structural reflexivity (r > 0) because topology is fixed, but evolved weight patterns don't leverage it
+- **Multi-agent cooperation emerges under group selection with fragile shared resources** but not under individual selection
+- Self-modeling accuracy correlates with cooperation (r = 0.597) but collapses under both selection regimes at current network scale
+- Pool collapse mechanics (shared resources that die when over-exploited) are necessary to make exploitation genuinely costly
 
 ## Project Structure
 
 ```
 cstar-detect/
-├── neat_config.ini         # NEAT evolution parameters
-├── run.py                  # main evolutionary loop
-├── analyze.py              # plotting and summary stats
+├── multiagent.py           # multi-agent cooperation experiment
+├── analyze_multiagent.py   # multi-agent analysis and plots
+├── run.py                  # neuroevolution experiment (NEAT/HyperNEAT)
+├── analyze.py              # neuroevolution analysis and plots
+├── hyperneat.py            # HyperNEAT substrate and CPPN network generation
+├── gpu_evaluator.py        # GPU-accelerated evaluation (PyTorch)
+├── storage.py              # SQLite persistence for neuroevolution runs
+├── neat_config.ini         # NEAT direct-encoding config
+├── cppn_config.ini         # CPPN config for HyperNEAT
+├── requirements.txt
 ├── metrics/
-│   ├── fractal.py          # network fractal dimension (f)
-│   ├── reflexivity.py      # self-reference depth (r)
+│   ├── fractal.py          # network fractal dimension
+│   ├── reflexivity.py      # self-reference depth measurement
 │   └── entropy.py          # information-theoretic analysis + anomaly detection
 ├── evolution/
-│   └── fitness.py          # self-modeling fitness tasks
+│   └── fitness.py          # self-modeling fitness tasks (5 tasks, v3)
 ├── results/                # generated at runtime
-│   ├── metrics_log.json    # per-generation metrics
-│   └── cstar_results.png   # analysis charts
-└── checkpoints/            # generated at runtime
+├── checkpoints/            # generated at runtime
+└── cstar_data.db           # SQLite database (generated at runtime)
 ```
 
 ## Quick Start
@@ -41,39 +48,93 @@ cstar-detect/
 ```bash
 pip install -r requirements.txt
 
-# run 10,000 generations
-python run.py
-
-# run longer
-python run.py --generations 50000
-
-# resume from checkpoint
-python run.py --checkpoint checkpoints/gen_5000
-
-# analyze results
-python analyze.py
+# optional: GPU acceleration (requires NVIDIA GPU)
+pip install torch --index-url https://download.pytorch.org/whl/cu124
 ```
 
-## Fitness Tasks
+### Multi-Agent Cooperation (recommended starting point)
 
-Agents are evaluated on tasks that **require self-modeling** to solve:
+```bash
+# individual selection (exploitation dominates)
+python multiagent.py --generations 100 --population 50 --group-size 5 \
+    --notes "individual selection baseline"
 
-- **PredictOwnOutput**: Given an input, predict what your network will output before processing it. Requires an internal model of yourself.
-- **MirrorTest**: Distinguish your own output from random noise. Requires knowing your own response patterns.
+# group selection (cooperation emerges)
+python multiagent.py --generations 100 --population 50 --group-size 5 \
+    --group-selection --notes "group selection"
 
-These aren't general intelligence benchmarks. They're specifically designed so that agents with deeper reflexivity (r) have a direct competitive advantage.
+# analyze results
+python analyze_multiagent.py
+```
 
-## What To Watch For
+### Neuroevolution (NEAT)
 
-Most generations will show gradual improvement in fitness, gradual increases in f and r, and a stable or slowly climbing entropy ratio. All normal. All explainable by architectural evolution.
+```bash
+# standard NEAT with v3 fitness tasks
+python run.py --generations 10000 --no-gpu --pop-size 300 \
+    --notes "NEAT baseline"
 
-The interesting event is a **discontinuity**: a sudden, sharp change in the entropy ratio that isn't accompanied by a proportional architectural change. The anomaly detector flags these automatically.
+# analyze
+python analyze.py --run 1
+```
 
-Don't expect to find consciousness in the first run. Expect to calibrate your instruments and establish baselines. Biology took 3.8 billion years with the entire planet as compute substrate. We're compressing the selection pressure, but the timescales are still unknown.
+### Neuroevolution (HyperNEAT)
 
-## Theoretical Background
+```bash
+# HyperNEAT: CPPN generates 56-node substrate networks
+python run.py --generations 20000 --hyperneat --no-gpu --pop-size 300 \
+    --notes "HyperNEAT 56-node"
 
-See: "The Resonance Threshold: A Framework for Consciousness as Phase Transition" (Medium)
+# larger substrate (104 nodes)
+python run.py --generations 20000 --hyperneat --hidden-size 48 --no-gpu \
+    --notes "HyperNEAT 104-node"
+```
+
+## Multi-Agent Experiment
+
+Agents with perception, communication, self-modeling, and memory modules interact in a shared resource environment.
+
+**Agent architecture:** Each agent has a hidden layer, action head, signal head (communication), self-model head (predicts own next action), and recurrent memory.
+
+**Environment:** Shared resource pool that agents can harvest (deplete) or contribute to (replenish). Pool regenerates slowly. If pool health drops below 35%, it collapses and all agents receive zero reward for the rest of the episode.
+
+**Selection modes:**
+- `--group-selection`: Top groups reproduce. Group fitness = minimum member fitness. One exploiter tanks the whole group. **This produces cooperation.**
+- Default (individual): Top individuals reproduce regardless of group. **This produces exploitation.**
+
+**Fitness:** 30% individual reward + 30% group reward + 20% self-model accuracy + 10% cooperation + 10% signal consistency.
+
+**Key metrics:**
+- Cooperation score: positive = contributing, negative = harvesting
+- Self-model accuracy: can the agent predict its own next action?
+- Collapse rate: what fraction of groups triggered pool collapse?
+- Self-model / cooperation correlation: measured across population
+
+## Neuroevolution Fitness Tasks (v3)
+
+Five tasks, weighted toward self-modeling:
+
+- **CounterfactualPrediction (35%):** Process input X fully, then predict output for X' with only 1 activation step. Requires self-knowledge to compensate for contaminated recurrent state.
+- **PerturbationPrediction (25%):** Predict how perturbing one input dimension changes your output. Requires knowing your own input-output sensitivity.
+- **PredictOwnOutput (15%):** Predict your response before generating it. With diversity gate to prevent catatonia.
+- **InputTracking (15%):** Track a nonlinear function of input mixed with your own previous output.
+- **MirrorTest (10%):** Distinguish your own output from random noise. With bias penalty.
+
+All tasks include diversity gates: constant output = zero fitness.
+
+## Measurement Harness
+
+- **Fractal dimension:** Box-covering algorithm on network topology
+- **Reflexivity depth:** Feedback loop nesting, cycle structure, self-reference depth
+- **Entropy ratio:** Output Shannon entropy / architectural max-flow capacity
+- **Anomaly detection:** Rolling z-score detector flags entropy ratio discontinuities
+
+## What We Learned
+
+1. **Evolution is relentlessly efficient.** It will always find the cheapest reactive shortcut before building genuine self-modeling. Task design must close every door.
+2. **Network scale matters less than selection regime.** 56-node HyperNEAT substrates with guaranteed structural reflexivity didn't produce functional self-modeling. But group selection on simple agents produced cooperation.
+3. **Environment structure determines outcomes.** Fragile shared resources + group selection = cooperation. Robust resources OR individual selection = exploitation. The agents don't matter as much as the world they live in.
+4. **Self-modeling and cooperation correlate but the causal direction is unclear.** Agents that model themselves better cooperate more (r = 0.597), but self-modeling collapses under selection pressure in both regimes. The relationship exists but isn't robust enough to survive evolution yet.
 
 ## License
 
