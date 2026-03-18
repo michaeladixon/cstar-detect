@@ -1,46 +1,55 @@
-# C*-Detect
+# Information Channel Dependency Fragility
 
-**An experimental platform for evolving neural networks under selection pressure and measuring emergent cooperation, self-modeling, and information-theoretic properties.**
+**Evolved multi-agent cooperation experiments demonstrating that corrupting an established communication channel causes worse outcomes than removing it entirely.**
 
-## Overview
+📄 **Paper:** [Information Channel Dependency Fragility in Evolved Cooperative Multi-Agent Resource Systems](paper/paper_v2.tex)  
+👤 **Author:** Michael Dixon, Independent Researcher, Coraopolis, PA  
+🎯 **Target:** arXiv cs.MA (cross-list cs.AI, cs.LG) → AAMAS
 
-This project started as an exploration of consciousness as phase transition (see the [Medium article](https://medium.com)). Through iterative experimentation, it evolved into a platform with two distinct experiment tracks:
+## Key Finding
 
-1. **Neuroevolution experiments** (NEAT / HyperNEAT) exploring whether reflexivity and self-modeling emerge under targeted selection pressure
-2. **Multi-agent cooperation experiments** exploring how selection regime and environment structure determine whether cooperation or exploitation evolves
+Agents that evolve with functional communication channels integrate those channels into their decision policies. When the channel is then **corrupted** (replaced with noise), performance degrades more than when the channel is **removed entirely**:
 
-### Key findings so far
+| Condition | Cooperation | Group Reward | Pool Collapse |
+|-----------|------------|-------------|---------------|
+| Baseline | −0.018 ± 0.10 | 23.7 ± 0.1 | 0% |
+| No Signal (removed) | −0.451 ± 0.60 | 21.9 ± 2.3 | 2% |
+| **Shuffled Signal (corrupted)** | **−1.080 ± 0.20** | **10.1 ± 2.0** | **33%** |
 
-- Under individual selection, evolution always finds reactive shortcuts that avoid self-modeling, regardless of task design
-- NEAT agents actively shrink their networks to minimize complexity, discarding reflexivity even when fitness tasks reward it
-- HyperNEAT substrates maintain structural reflexivity (r > 0) because topology is fixed, but evolved weight patterns don't leverage it
-- **Multi-agent cooperation emerges under group selection with fragile shared resources** but not under individual selection
-- Self-modeling accuracy correlates with cooperation (r = 0.597) but collapses under both selection regimes at current network scale
-- Pool collapse mechanics (shared resources that die when over-exploited) are necessary to make exploitation genuinely costly
+We term this **dependency fragility**: the tendency of adaptive systems to create vulnerabilities proportional to their degree of information integration.
 
-## Project Structure
+## Additional Results
+
+- **Information topology** (observability structure) is the strongest predictor of cooperative behavior, exceeding selection regime and communication effects
+- **Self-modeling** functions as a signal decoder, modularly separable from cooperation
+- **Noise gradient** shows gradual degradation with qualitative clustering into resilience (0–50%), fragility (50–75%), and failure (>75%) regions
+
+## Repository Structure
 
 ```
 cstar-detect/
-├── multiagent.py           # multi-agent cooperation experiment
-├── analyze_multiagent.py   # multi-agent analysis and plots
-├── run.py                  # neuroevolution experiment (NEAT/HyperNEAT)
-├── analyze.py              # neuroevolution analysis and plots
-├── hyperneat.py            # HyperNEAT substrate and CPPN network generation
-├── gpu_evaluator.py        # GPU-accelerated evaluation (PyTorch)
-├── storage.py              # SQLite persistence for neuroevolution runs
-├── neat_config.ini         # NEAT direct-encoding config
-├── cppn_config.ini         # CPPN config for HyperNEAT
+├── multiagent.py           # Core multi-agent experiment (configurable ablations)
+├── ablation_battery.py     # Runs 6 conditions × N seeds automatically
+├── noise_sweep.py          # Noise gradient from 0% to 100%
+├── signal_analysis.py      # MI-based communication metrics
+├── analyze_multiagent.py   # Analysis and plotting
+├── paper/
+│   └── paper_v2.tex        # LaTeX source for the paper
+├── results/
+│   ├── ablation_results.json   # Canonical 5-seed ablation data
+│   ├── noise_sweep.json        # Canonical 3-seed noise sweep data
+│   └── *_seed*_history.json    # Per-seed raw training histories
 ├── requirements.txt
-├── metrics/
-│   ├── fractal.py          # network fractal dimension
-│   ├── reflexivity.py      # self-reference depth measurement
-│   └── entropy.py          # information-theoretic analysis + anomaly detection
-├── evolution/
-│   └── fitness.py          # self-modeling fitness tasks (5 tasks, v3)
-├── results/                # generated at runtime
-├── checkpoints/            # generated at runtime
-└── cstar_data.db           # SQLite database (generated at runtime)
+└── legacy/                 # NEAT/HyperNEAT neuroevolution code (not part of paper)
+    ├── run.py
+    ├── hyperneat.py
+    ├── gpu_evaluator.py
+    ├── storage.py
+    ├── analyze.py
+    ├── neat_config.ini
+    ├── cppn_config.ini
+    ├── evolution/
+    └── metrics/
 ```
 
 ## Quick Start
@@ -48,93 +57,44 @@ cstar-detect/
 ```bash
 pip install -r requirements.txt
 
-# optional: GPU acceleration (requires NVIDIA GPU)
-pip install torch --index-url https://download.pytorch.org/whl/cu124
+# Run full ablation battery (6 conditions × 5 seeds = 30 runs, ~38 min)
+python ablation_battery.py --seeds 5
+
+# Run noise gradient sweep (11 levels × 3 seeds = 33 runs, ~42 min)
+python noise_sweep.py --seeds 3
+
+# Single experiment with specific configuration
+python multiagent.py --generations 500 --population 100 --group-size 5 \
+    --group-selection --partial --seed 42 --notes "baseline"
 ```
 
-### Multi-Agent Cooperation (recommended starting point)
+### Ablation Flags
 
 ```bash
-# individual selection (exploitation dominates)
-python multiagent.py --generations 100 --population 50 --group-size 5 \
-    --notes "individual selection baseline"
-
-# group selection (cooperation emerges)
-python multiagent.py --generations 100 --population 50 --group-size 5 \
-    --group-selection --notes "group selection"
-
-# analyze results
-python analyze_multiagent.py
+--group-selection    # Group selection (default: individual)
+--partial            # Partial observability (each agent sees own region only)
+--no-signal          # Disable communication channel
+--shuffle-signal     # Replace received signals with N(0,1) noise
+--no-selfmodel       # Disable self-model module
+--noise-level 0.5    # Interpolate signal with noise (0.0=clean, 1.0=pure noise)
+--seed 42            # Deterministic random seed
 ```
 
-### Neuroevolution (NEAT)
+## Environment
 
-```bash
-# standard NEAT with v3 fitness tasks
-python run.py --generations 10000 --no-gpu --pop-size 300 \
-    --notes "NEAT baseline"
+Agents interact in a shared resource pool with:
+- **Partial observability:** Each agent sees only its own region
+- **Communication:** Agents broadcast 4D signals, receive group mean
+- **Pool collapse:** If global health drops below 35%, all rewards go to zero
+- **Group selection:** Group fitness = minimum member fitness (one exploiter tanks the group)
 
-# analyze
-python analyze.py --run 1
-```
+## Reproducibility
 
-### Neuroevolution (HyperNEAT)
+All results in the paper use seeds 42–46 (ablations) and 42–44 (noise sweep), 500 generations, population 100, groups of 5. Runtime: ~76 seconds per run on Intel i7-13700K / 64GB / RTX 4080 Super. Python 3.13, PyTorch, NumPy.
 
-```bash
-# HyperNEAT: CPPN generates 56-node substrate networks
-python run.py --generations 20000 --hyperneat --no-gpu --pop-size 300 \
-    --notes "HyperNEAT 56-node"
+## Project History
 
-# larger substrate (104 nodes)
-python run.py --generations 20000 --hyperneat --hidden-size 48 --no-gpu \
-    --notes "HyperNEAT 104-node"
-```
-
-## Multi-Agent Experiment
-
-Agents with perception, communication, self-modeling, and memory modules interact in a shared resource environment.
-
-**Agent architecture:** Each agent has a hidden layer, action head, signal head (communication), self-model head (predicts own next action), and recurrent memory.
-
-**Environment:** Shared resource pool that agents can harvest (deplete) or contribute to (replenish). Pool regenerates slowly. If pool health drops below 35%, it collapses and all agents receive zero reward for the rest of the episode.
-
-**Selection modes:**
-- `--group-selection`: Top groups reproduce. Group fitness = minimum member fitness. One exploiter tanks the whole group. **This produces cooperation.**
-- Default (individual): Top individuals reproduce regardless of group. **This produces exploitation.**
-
-**Fitness:** 30% individual reward + 30% group reward + 20% self-model accuracy + 10% cooperation + 10% signal consistency.
-
-**Key metrics:**
-- Cooperation score: positive = contributing, negative = harvesting
-- Self-model accuracy: can the agent predict its own next action?
-- Collapse rate: what fraction of groups triggered pool collapse?
-- Self-model / cooperation correlation: measured across population
-
-## Neuroevolution Fitness Tasks (v3)
-
-Five tasks, weighted toward self-modeling:
-
-- **CounterfactualPrediction (35%):** Process input X fully, then predict output for X' with only 1 activation step. Requires self-knowledge to compensate for contaminated recurrent state.
-- **PerturbationPrediction (25%):** Predict how perturbing one input dimension changes your output. Requires knowing your own input-output sensitivity.
-- **PredictOwnOutput (15%):** Predict your response before generating it. With diversity gate to prevent catatonia.
-- **InputTracking (15%):** Track a nonlinear function of input mixed with your own previous output.
-- **MirrorTest (10%):** Distinguish your own output from random noise. With bias penalty.
-
-All tasks include diversity gates: constant output = zero fitness.
-
-## Measurement Harness
-
-- **Fractal dimension:** Box-covering algorithm on network topology
-- **Reflexivity depth:** Feedback loop nesting, cycle structure, self-reference depth
-- **Entropy ratio:** Output Shannon entropy / architectural max-flow capacity
-- **Anomaly detection:** Rolling z-score detector flags entropy ratio discontinuities
-
-## What We Learned
-
-1. **Evolution is relentlessly efficient.** It will always find the cheapest reactive shortcut before building genuine self-modeling. Task design must close every door.
-2. **Network scale matters less than selection regime.** 56-node HyperNEAT substrates with guaranteed structural reflexivity didn't produce functional self-modeling. But group selection on simple agents produced cooperation.
-3. **Environment structure determines outcomes.** Fragile shared resources + group selection = cooperation. Robust resources OR individual selection = exploitation. The agents don't matter as much as the world they live in.
-4. **Self-modeling and cooperation correlate but the causal direction is unclear.** Agents that model themselves better cooperate more (r = 0.597), but self-modeling collapses under selection pressure in both regimes. The relationship exists but isn't robust enough to survive evolution yet.
+This project began as an exploration of consciousness detection using NEAT/HyperNEAT neuroevolution (the C* framework). Through iterative experimentation guided by systematic falsification, the focus shifted to a concrete, testable result about information channel integrity in cooperative systems. The legacy neuroevolution code is preserved in `legacy/` for reference.
 
 ## License
 
