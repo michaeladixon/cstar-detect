@@ -1,0 +1,102 @@
+[
+  {
+    "generation": 0,
+    "signal_action_predictability": 0.024256052550708538,
+    "predictability_baseline": 0.00014878036258475914,
+    "predictability_above_chance": 0.02410727218812378,
+    "listener_sensitivity": 0.0026193256539482797,
+    "signal_world_mi": 0.021379508693975258,
+    "protocol_stability": 81.26522579957154,
+    "entropy_trend": -0.001925276556103007
+  },
+  {
+    "generation": 50,
+    "signal_action_predictability": 0.0016977410756389743,
+    "predictability_baseline": 0.00019700963995932614,
+    "predictability_above_chance": 0.0015007314356796481,
+    "listener_sensitivity": 0.005341557049061576,
+    "signal_world_mi": 0.013247957598553704,
+    "protocol_stability": 81.1755197349877,
+    "entropy_trend": -0.03086157055776728
+  },
+  {
+    "generation": 100,
+    "signal_action_predictability": 0.0017008313237009494,
+    "predictability_baseline": 0.0011198058015384554,
+    "predictability_above_chance": 0.000581025522162494,
+    "listener_sensitivity": 0.030236279356417605,
+    "signal_world_mi": 0.25455988343398356,
+    "protocol_stability": 98.23505028040918,
+    "entropy_trend": -0.002518476642987988
+  },
+  {
+    "generation": 150,
+    "signal_action_predictability": 8.863999488686085e-05,
+    "predictability_baseline": 8.863999488686085e-05,
+    "predictability_above_chance": 0.0,
+    "listener_sensitivity": 0.018541329172738267,
+    "signal_world_mi": 0.27813743904881444,
+    "protocol_stability": 84.32741149633911,
+    "entropy_trend": -0.002420382517380304
+  },
+  {
+    "generation": 200,
+    "signal_action_predictability": 2.2266158650003955e-05,
+    "predictability_baseline": 2.2266158650003955e-05,
+    "predictability_above_chance": 0.0,
+    "listener_sensitivity": 0.1510595855224582,
+    "signal_world_mi": 0.05788398039868521,
+    "protocol_stability": 92.32100597819317,
+    "entropy_trend": -0.0015961919802788271
+  },
+  {
+    "generation": 250,
+    "signal_action_predictability": 0.0002882933467077865,
+    "predictability_baseline": 0.0002882933467077865,
+    "predictability_above_chance": 0.0,
+    "listener_sensitivity": 0.1693475061778314,
+    "signal_world_mi": 0.3313733593458325,
+    "protocol_stability": 77.27063288301679,
+    "entropy_trend": -0.0013160606278352915
+  },
+  {
+    "generation": 300,
+    "signal_action_predictability": 0.00028095188236600235,
+    "predictability_baseline": 8.117905910313996e-05,
+    "predictability_above_chance": 0.0001997728232628624,
+    "listener_sensitivity": 0.0017913879998703057,
+    "signal_world_mi": 0.12280520451080788,
+    "protocol_stability": 71.50691726967854,
+    "entropy_trend": -0.0006356323985913237
+  },
+  {
+    "generation": 350,
+    "signal_action_predictability": 6.582089800902241e-05,
+    "predictability_baseline": 6.582089800902241e-05,
+    "predictability_above_chance": 0.0,
+    "listener_sensitivity": 0.015618626698786877,
+    "signal_world_mi": 0.09538239024154134,
+    "protocol_stability": 99.50247630471083,
+    "entropy_trend": -0.0004927679108470695
+  },
+  {
+    "generation": 400,
+    "signal_action_predictability": 9.853946827111618e-05,
+    "predictability_baseline": 8.700204512222126e-05,
+    "predictability_above_chance": 1.153742314889492e-05,
+    "listener_sensitivity": 0.0027238041972974295,
+    "signal_world_mi": 0.09557612611904982,
+    "protocol_stability": 77.81851807766967,
+    "entropy_trend": -0.0007705322055291397
+  },
+  {
+    "generation": 450,
+    "signal_action_predictability": 0.009428546290145874,
+    "predictability_baseline": 0.0003485863216518709,
+    "predictability_above_chance": 0.009079959968494002,
+    "listener_sensitivity": 0.008420124632201422,
+    "signal_world_mi": 0.3669348275571506,
+    "protocol_stability": 64.51906901601018,
+    "entropy_trend": -2.362866346017345e-05
+  }
+]

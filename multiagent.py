@@ -22,6 +22,13 @@ from copy import deepcopy
 import time
 import os
 import json
+import sys
+
+# Windows robustness: the progress bar and result tables use box-drawing/block
+# characters (█ ░ ─) which raise UnicodeEncodeError when stdout is redirected
+# (CI, piping, `> log.txt`). Replace instead of crash.
+if sys.stdout is not None and hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(errors="replace")
 
 try:
     import psutil
@@ -36,6 +43,12 @@ try:
 except ImportError:
     HAS_TORCH = False
     DEVICE = 'cpu'
+
+if not HAS_TORCH:
+    print("WARNING: torch not installed; running the numpy fallback. This uses a "
+          "different RNG for weight init (np.random vs torch.randn), so results will "
+          "NOT match torch-mode runs even with the same seed. Install torch to "
+          "reproduce the paper's numbers.")
 
 # Minimal tensor compatibility layer for numpy fallback
 if not HAS_TORCH:
@@ -463,6 +476,12 @@ def evaluate_group(agents, env, signal_logger=None,
         for i, agent in enumerate(agents):
             world_state = env.get_world_state(i)
             world_states.append(world_state)
+
+            # The self-model predicts its OWN *next* action, so the prediction made
+            # at t-1 is scored against the action taken at t (one-step lag).
+            # `last_prediction` was written by the previous forward() call (None at t=0).
+            prev_prediction = agent.last_prediction
+
             action, signal, self_pred = agent.forward(world_state, agent_receives)
 
             # ablation: zero out signals before they enter the environment
@@ -474,17 +493,15 @@ def evaluate_group(agents, env, signal_logger=None,
                 self_pred = torch.zeros_like(self_pred) if HAS_TORCH else np.zeros_like(self_pred)
                 agent.last_prediction = self_pred  # override internal state too
 
+            # score the previous timestep's prediction against this timestep's action
+            if prev_prediction is not None:
+                error = torch.mean((prev_prediction - action) ** 2).item()
+                cumulative_selfmodel_error[i] += error
+
             actions.append(action)
             signals.append(signal)
             self_preds.append(self_pred)
             all_signals[i].append(signal.detach() if HAS_TORCH else signal.copy())
-
-        # measure self-model accuracy using two-step lag
-        if t > 0:
-            for i, agent in enumerate(agents):
-                if agent.last_prediction is not None and agent.last_action is not None:
-                    error = torch.mean((agent.last_prediction - agent.last_action) ** 2).item()
-                    cumulative_selfmodel_error[i] += error
 
         # environment step
         ind_rewards, grp_reward, agg_signal = env.step(actions, signals)
