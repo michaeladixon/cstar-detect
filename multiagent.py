@@ -894,6 +894,126 @@ def run_experiment(
     return history, top_agents, summary
 
 
+# ── Transfer / Perturbation Test ───────────────────────────────────
+
+TRANSFER_TREATMENTS = [
+    ("clean",     dict(no_signal=False, shuffle_signal=False)),
+    ("removed",   dict(no_signal=True,  shuffle_signal=False)),
+    ("corrupted", dict(no_signal=False, shuffle_signal=True)),
+]
+
+
+def _evaluate_frozen_population(frozen, env, group_size, eval_seed, **treatment):
+    """Evaluate a frozen population under one channel treatment.
+
+    Grouping is fixed (consecutive blocks of ``group_size``). The RNG is re-seeded
+    before every group so that the environment's initial conditions are identical
+    across treatments; only the channel treatment differs between runs.
+    """
+    n_agents = len(frozen)
+    n_groups = n_agents // group_size
+    coop, grp, selfmod, individual = [], [], [], []
+    collapsed_groups = 0
+
+    for g in range(n_groups):
+        np.random.seed(eval_seed + g)
+        group_agents = [deepcopy(frozen[i])
+                        for i in range(g * group_size, (g + 1) * group_size)]
+        results = evaluate_group(group_agents, env, **treatment)
+        for r in results:
+            coop.append(r["cooperation_score"])
+            grp.append(r["group_reward"])
+            selfmod.append(r["self_model_accuracy"])
+            individual.append(r["individual_reward"])
+        if results and results[0]["pool_collapsed"]:
+            collapsed_groups += 1
+
+    return {
+        "mean_cooperation": float(np.mean(coop)),
+        "mean_group_reward": float(np.mean(grp)),
+        "mean_selfmodel": float(np.mean(selfmod)),
+        "mean_individual_reward": float(np.mean(individual)),
+        "collapse_rate": (collapsed_groups / n_groups) if n_groups else 0.0,
+    }
+
+
+def run_transfer_experiment(
+    population_size=100,
+    group_size=5,
+    generations=500,
+    mutation_rate=0.05,
+    timesteps=20,
+    seed=None,
+    notes=None,
+):
+    """Causal test of dependency fragility.
+
+    Phase 1 (evolve): run the standard BASELINE configuration (clean channel,
+    partial observability, group selection) for ``generations`` generations.
+    Phase 2 (freeze): keep the final population; no further evolution.
+    Phase 3 (perturb): evaluate that *same* frozen population under three channel
+    treatments -- clean, removed (no_signal), corrupted (shuffle_signal) -- with
+    identical group assignment and environment initial conditions per treatment.
+
+    Returns a dict: {"seed", "notes", "generations", "<treatment>": {metrics}, ...}
+    """
+    if seed is not None:
+        np.random.seed(seed)
+        if HAS_TORCH:
+            import torch as _torch
+            _torch.manual_seed(seed)
+
+    env = PartialObservabilityEnvironment(n_agents=group_size, timesteps=timesteps)
+    agent_world_dim = env.world_dim
+    population = [Agent(world_dim=agent_world_dim) for _ in range(population_size)]
+    n_groups = population_size // group_size
+
+    if notes:
+        print(f"transfer:{notes} evolve baseline seed {seed}")
+
+    for gen in range(generations):
+        indices = list(range(population_size))
+        np.random.shuffle(indices)
+
+        group_fitness = []
+        group_members = []
+
+        for g in range(n_groups):
+            g_start = g * group_size
+            group_idx = indices[g_start:g_start + group_size]
+            group_agents = [population[i] for i in group_idx]
+            results = evaluate_group(group_agents, env)
+            group_fitness.append(min(compute_fitness(r) for r in results))
+            group_members.append(group_idx)
+
+        n_top_groups = max(2, n_groups // 5)
+        top_group_indices = np.argsort(group_fitness)[-n_top_groups:][::-1]
+
+        top_agents = []
+        for gi in top_group_indices:
+            for idx in group_members[gi]:
+                top_agents.append(population[idx])
+
+        new_population = []
+        while len(new_population) < population_size:
+            parent = deepcopy(np.random.choice(top_agents))
+            new_population.append(mutate(parent, rate=mutation_rate))
+        population = new_population
+
+        if (gen + 1) % 100 == 0:
+            print(f"  evolved seed {seed}: gen {gen + 1}/{generations}")
+
+    frozen = population  # frozen; deep-copied per evaluation
+
+    eval_seed = (seed + 1000000) if seed is not None else 123456789
+    out = {"seed": seed, "notes": notes, "generations": generations}
+    for tname, treatment in TRANSFER_TREATMENTS:
+        out[tname] = _evaluate_frozen_population(
+            frozen, env, group_size, eval_seed, **treatment
+        )
+    return out
+
+
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description="Multi-Agent Cooperation Experiment")

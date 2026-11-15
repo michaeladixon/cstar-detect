@@ -20,3 +20,12 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+# Run artifacts
+*.log
+*.err
+
+# Per-seed / per-condition raw data (large, regenerable; merged JSONs are canonical)
+results_parallel/seed_*.json
+results_parallel/results/
+transfer_results/transfer_seed_*.json

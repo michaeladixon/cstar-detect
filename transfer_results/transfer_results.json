@@ -1,0 +1,1049 @@
+{
+  "treatments": [
+    "clean",
+    "removed",
+    "corrupted"
+  ],
+  "seeds": {
+    "42": {
+      "seed": 42,
+      "notes": "transfer_seed42",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": 0.016797755926847457,
+        "mean_group_reward": 23.624645659196066,
+        "mean_selfmodel": 0.5007669458976851,
+        "mean_individual_reward": 9.256308078020812,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": 0.02983832588791847,
+        "mean_group_reward": 20.83588892319269,
+        "mean_selfmodel": 0.48183703274774076,
+        "mean_individual_reward": 9.254811526089906,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": -0.1949000867679715,
+        "mean_group_reward": 10.797738950538065,
+        "mean_selfmodel": 0.5942328595001645,
+        "mean_individual_reward": 9.216607671678066,
+        "collapse_rate": 0.0
+      }
+    },
+    "43": {
+      "seed": 43,
+      "notes": "transfer_seed43",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": 0.12356484216451644,
+        "mean_group_reward": 23.217424915150968,
+        "mean_selfmodel": 79.81309962400795,
+        "mean_individual_reward": 8.964196480065585,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": 0.6462303256392478,
+        "mean_group_reward": 8.810704292716077,
+        "mean_selfmodel": 0.6901876492191658,
+        "mean_individual_reward": -2.586506890039891,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": 0.5390214014351369,
+        "mean_group_reward": 9.981778873801959,
+        "mean_selfmodel": 0.6479051888154952,
+        "mean_individual_reward": -1.8551996234059334,
+        "collapse_rate": 0.0
+      }
+    },
+    "44": {
+      "seed": 44,
+      "notes": "transfer_seed44",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.06354380449652672,
+        "mean_group_reward": 23.33427664787062,
+        "mean_selfmodel": 97.84609890787547,
+        "mean_individual_reward": 9.457309272289276,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": -0.066859235227108,
+        "mean_group_reward": 22.618136237269514,
+        "mean_selfmodel": 45.7524923780469,
+        "mean_individual_reward": 9.455824058949947,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": -0.32218271226808426,
+        "mean_group_reward": 11.956094106748258,
+        "mean_selfmodel": 1.5261325180427854,
+        "mean_individual_reward": 9.015535571277141,
+        "collapse_rate": 0.05
+      }
+    },
+    "45": {
+      "seed": 45,
+      "notes": "transfer_seed45",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.3449017481654883,
+        "mean_group_reward": 19.57811341666715,
+        "mean_selfmodel": 75.54694600703834,
+        "mean_individual_reward": 8.686606213599443,
+        "collapse_rate": 0.15
+      },
+      "removed": {
+        "mean_cooperation": -1.219280571013689,
+        "mean_group_reward": 4.2476386529609105,
+        "mean_selfmodel": 24.49396898805492,
+        "mean_individual_reward": 10.181502275504172,
+        "collapse_rate": 0.45
+      },
+      "corrupted": {
+        "mean_cooperation": -1.1134779176265,
+        "mean_group_reward": 3.650591068254201,
+        "mean_selfmodel": 0.8480441804395029,
+        "mean_individual_reward": 9.022989299893379,
+        "collapse_rate": 0.65
+      }
+    },
+    "46": {
+      "seed": 46,
+      "notes": "transfer_seed46",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": 0.005476746082305909,
+        "mean_group_reward": 23.673030957491328,
+        "mean_selfmodel": 80.11751335982548,
+        "mean_individual_reward": 9.3300851431489,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": -0.0004741972386837006,
+        "mean_group_reward": 24.145293598622185,
+        "mean_selfmodel": 62.37292024979778,
+        "mean_individual_reward": 9.332468039989472,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": -0.14715496675670145,
+        "mean_group_reward": 15.297966059894293,
+        "mean_selfmodel": 2.124670256900935,
+        "mean_individual_reward": 9.474187636226416,
+        "collapse_rate": 0.0
+      }
+    },
+    "47": {
+      "seed": 47,
+      "notes": "transfer_seed47",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.9617255988344552,
+        "mean_group_reward": 11.336340142820543,
+        "mean_selfmodel": 0.3517428998251932,
+        "mean_individual_reward": 11.561133913695812,
+        "collapse_rate": 0.25
+      },
+      "removed": {
+        "mean_cooperation": -0.8525805396735667,
+        "mean_group_reward": 6.729531861764007,
+        "mean_selfmodel": 0.47659148134857887,
+        "mean_individual_reward": 12.979384919777512,
+        "collapse_rate": 0.15
+      },
+      "corrupted": {
+        "mean_cooperation": -0.4907041869424284,
+        "mean_group_reward": 7.431740824280442,
+        "mean_selfmodel": 0.5081970074862773,
+        "mean_individual_reward": 8.825197543948889,
+        "collapse_rate": 0.25
+      }
+    },
+    "48": {
+      "seed": 48,
+      "notes": "transfer_seed48",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": 0.07692873370647431,
+        "mean_group_reward": 23.423702563557555,
+        "mean_selfmodel": 90.75366877739913,
+        "mean_individual_reward": 9.280145915299654,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": 0.9683009352684021,
+        "mean_group_reward": 9.255471944078263,
+        "mean_selfmodel": 2.304777258208523,
+        "mean_individual_reward": 0.8631223233044147,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": 0.18919529473781588,
+        "mean_group_reward": 10.409533287118386,
+        "mean_selfmodel": 1.0288364039623847,
+        "mean_individual_reward": 3.640109340026975,
+        "collapse_rate": 0.0
+      }
+    },
+    "49": {
+      "seed": 49,
+      "notes": "transfer_seed49",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.002249105125665665,
+        "mean_group_reward": 24.062498658476724,
+        "mean_selfmodel": 98.51734732549477,
+        "mean_individual_reward": 9.553148349225522,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": 0.13119214302301405,
+        "mean_group_reward": 19.541127393024794,
+        "mean_selfmodel": 5.6079924886680725,
+        "mean_individual_reward": 9.258188705965877,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": 0.307385474100709,
+        "mean_group_reward": 13.920531351167313,
+        "mean_selfmodel": 0.9608911812726666,
+        "mean_individual_reward": 6.420467933937907,
+        "collapse_rate": 0.0
+      }
+    },
+    "50": {
+      "seed": 50,
+      "notes": "transfer_seed50",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.004053093641996383,
+        "mean_group_reward": 23.949126897484774,
+        "mean_selfmodel": 0.5026020303015154,
+        "mean_individual_reward": 9.45357637628913,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": -0.018935669183731085,
+        "mean_group_reward": 23.10363952548408,
+        "mean_selfmodel": 0.32873100570188446,
+        "mean_individual_reward": 9.462760091423988,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": -0.059132945060729976,
+        "mean_group_reward": 15.746052565404579,
+        "mean_selfmodel": 0.5363926605646131,
+        "mean_individual_reward": 9.390638306066394,
+        "collapse_rate": 0.0
+      }
+    },
+    "51": {
+      "seed": 51,
+      "notes": "transfer_seed51",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": 0.016040780767798423,
+        "mean_group_reward": 22.95252095474953,
+        "mean_selfmodel": 90.10664425782527,
+        "mean_individual_reward": 9.248908331692219,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": 0.13213918180763723,
+        "mean_group_reward": 9.563942339308555,
+        "mean_selfmodel": 0.7489260807641073,
+        "mean_individual_reward": 6.919469419308006,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": 0.22269320707768206,
+        "mean_group_reward": 10.351041178198397,
+        "mean_selfmodel": 0.8806440471615811,
+        "mean_individual_reward": 6.46028939049691,
+        "collapse_rate": 0.0
+      }
+    },
+    "52": {
+      "seed": 52,
+      "notes": "transfer_seed52",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.021004781842231753,
+        "mean_group_reward": 23.52676375327972,
+        "mean_selfmodel": 97.60385381903507,
+        "mean_individual_reward": 9.605978274792433,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": 0.3801284584105014,
+        "mean_group_reward": 11.867853894442433,
+        "mean_selfmodel": 12.91549731250773,
+        "mean_individual_reward": 6.41457415342331,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": -0.3491213537082076,
+        "mean_group_reward": 9.240849726922491,
+        "mean_selfmodel": 0.8686653014173805,
+        "mean_individual_reward": 8.257782734781504,
+        "collapse_rate": 0.0
+      }
+    },
+    "53": {
+      "seed": 53,
+      "notes": "transfer_seed53",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": 0.04447053456306458,
+        "mean_group_reward": 23.04880360363704,
+        "mean_selfmodel": 7.459235106311797,
+        "mean_individual_reward": 9.434858851134777,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": 0.8214511236846447,
+        "mean_group_reward": 9.586493574384486,
+        "mean_selfmodel": 1.1831341244409097,
+        "mean_individual_reward": 4.033200852908194,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": -0.09538242224603892,
+        "mean_group_reward": 9.013019683567435,
+        "mean_selfmodel": 0.7138595217783835,
+        "mean_individual_reward": 8.848000079579652,
+        "collapse_rate": 0.05
+      }
+    },
+    "54": {
+      "seed": 54,
+      "notes": "transfer_seed54",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": 0.13935099384188654,
+        "mean_group_reward": 22.497827607422177,
+        "mean_selfmodel": 79.65231097890623,
+        "mean_individual_reward": 9.232361186742782,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": 0.9531275183632968,
+        "mean_group_reward": 8.694909305198745,
+        "mean_selfmodel": 0.6225918232554428,
+        "mean_individual_reward": -2.990877717351541,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": 0.7064804443251343,
+        "mean_group_reward": 9.167464743430596,
+        "mean_selfmodel": 0.641419531888501,
+        "mean_individual_reward": -2.120131078325212,
+        "collapse_rate": 0.0
+      }
+    },
+    "55": {
+      "seed": 55,
+      "notes": "transfer_seed55",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.003599938064813614,
+        "mean_group_reward": 23.930626557057877,
+        "mean_selfmodel": 90.74500349806773,
+        "mean_individual_reward": 9.64524038940668,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": 0.6496075377836824,
+        "mean_group_reward": 10.639104731357277,
+        "mean_selfmodel": 4.618367451791251,
+        "mean_individual_reward": 5.051665830537677,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": 1.0369531424492597,
+        "mean_group_reward": 11.262764207689033,
+        "mean_selfmodel": 1.1246515635856573,
+        "mean_individual_reward": 1.3468366853147744,
+        "collapse_rate": 0.0
+      }
+    },
+    "56": {
+      "seed": 56,
+      "notes": "transfer_seed56",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.004820299357175828,
+        "mean_group_reward": 23.924230570068776,
+        "mean_selfmodel": 96.29146864088409,
+        "mean_individual_reward": 9.553337716907263,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": -0.06430873453617096,
+        "mean_group_reward": 21.753910524666704,
+        "mean_selfmodel": 61.66297845495734,
+        "mean_individual_reward": 9.633643659353256,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": 0.0014281174242496508,
+        "mean_group_reward": 14.456117713502577,
+        "mean_selfmodel": 3.048645378782777,
+        "mean_individual_reward": 9.005551997423172,
+        "collapse_rate": 0.0
+      }
+    },
+    "57": {
+      "seed": 57,
+      "notes": "transfer_seed57",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": 0.0673855395615101,
+        "mean_group_reward": 23.350602938607498,
+        "mean_selfmodel": 93.31314297503033,
+        "mean_individual_reward": 9.34762456163764,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": 0.03626650142669677,
+        "mean_group_reward": 6.818347892485246,
+        "mean_selfmodel": 4.02203477657657,
+        "mean_individual_reward": 7.373665771558881,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": 0.20824108313024045,
+        "mean_group_reward": 7.698416250158121,
+        "mean_selfmodel": 0.8010480541750624,
+        "mean_individual_reward": 3.9337690047174694,
+        "collapse_rate": 0.0
+      }
+    },
+    "58": {
+      "seed": 58,
+      "notes": "transfer_seed58",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.004298950523138046,
+        "mean_group_reward": 23.91983327546187,
+        "mean_selfmodel": 99.94100074373443,
+        "mean_individual_reward": 9.36516390606761,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": -0.28555280444025993,
+        "mean_group_reward": 15.06721411737999,
+        "mean_selfmodel": 62.30901836489894,
+        "mean_individual_reward": 9.791363385766745,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": -0.735451561689377,
+        "mean_group_reward": 9.769466418076522,
+        "mean_selfmodel": 1.3526343552657456,
+        "mean_individual_reward": 10.89621058985591,
+        "collapse_rate": 0.05
+      }
+    },
+    "59": {
+      "seed": 59,
+      "notes": "transfer_seed59",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": 0.08371065595746041,
+        "mean_group_reward": 22.375743893448774,
+        "mean_selfmodel": 0.5923201847788828,
+        "mean_individual_reward": 9.212530888617039,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": 0.5533162473589183,
+        "mean_group_reward": 9.222299869478586,
+        "mean_selfmodel": 0.6068070726189755,
+        "mean_individual_reward": 3.795263456553221,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": 0.5390083481743931,
+        "mean_group_reward": 9.953366579098695,
+        "mean_selfmodel": 0.654594577849857,
+        "mean_individual_reward": 2.825859740935266,
+        "collapse_rate": 0.0
+      }
+    },
+    "60": {
+      "seed": 60,
+      "notes": "transfer_seed60",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.1048892150223255,
+        "mean_group_reward": 23.99908416219827,
+        "mean_selfmodel": 0.34507699888653137,
+        "mean_individual_reward": 9.79704514503479,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": -0.7095635331757367,
+        "mean_group_reward": 6.408152321915598,
+        "mean_selfmodel": 0.431188592023149,
+        "mean_individual_reward": 14.993895512223244,
+        "collapse_rate": 0.1
+      },
+      "corrupted": {
+        "mean_cooperation": -0.5146686975061894,
+        "mean_group_reward": 10.046776160887651,
+        "mean_selfmodel": 0.4577469162034348,
+        "mean_individual_reward": 13.467331933677196,
+        "collapse_rate": 0.15
+      }
+    },
+    "61": {
+      "seed": 61,
+      "notes": "transfer_seed61",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.013791772067546846,
+        "mean_group_reward": 23.5506071856556,
+        "mean_selfmodel": 96.9650753023973,
+        "mean_individual_reward": 9.507291023433208,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": 0.011288147285580639,
+        "mean_group_reward": 16.91963821372657,
+        "mean_selfmodel": 9.32987294037292,
+        "mean_individual_reward": 9.67961261793971,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": 0.42236521842330693,
+        "mean_group_reward": 12.137737130353539,
+        "mean_selfmodel": 1.2714270909757763,
+        "mean_individual_reward": 6.453904473021393,
+        "collapse_rate": 0.0
+      }
+    },
+    "62": {
+      "seed": 62,
+      "notes": "transfer_seed62",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.07916287939250469,
+        "mean_group_reward": 23.29959706388054,
+        "mean_selfmodel": 96.7012754936101,
+        "mean_individual_reward": 9.52546187698841,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": -0.018263264372944833,
+        "mean_group_reward": 20.807699468810856,
+        "mean_selfmodel": 35.54679303300873,
+        "mean_individual_reward": 9.391439044997096,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": -0.21312536752223973,
+        "mean_group_reward": 15.561807598697238,
+        "mean_selfmodel": 1.3269628490478853,
+        "mean_individual_reward": 9.458245864659547,
+        "collapse_rate": 0.0
+      }
+    },
+    "63": {
+      "seed": 63,
+      "notes": "transfer_seed63",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": 0.09438903895020484,
+        "mean_group_reward": 23.395319150101447,
+        "mean_selfmodel": 91.08574791969488,
+        "mean_individual_reward": 9.399864196926355,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": 0.09973234373331072,
+        "mean_group_reward": 19.290805789037872,
+        "mean_selfmodel": 59.90656021278054,
+        "mean_individual_reward": 9.5041906067729,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": -0.01712616282701492,
+        "mean_group_reward": 10.516012475456472,
+        "mean_selfmodel": 1.3040621495416949,
+        "mean_individual_reward": 8.963855193126946,
+        "collapse_rate": 0.0
+      }
+    },
+    "64": {
+      "seed": 64,
+      "notes": "transfer_seed64",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.07063172432780265,
+        "mean_group_reward": 20.42413025503168,
+        "mean_selfmodel": 0.690524741758904,
+        "mean_individual_reward": 10.040353854298592,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": -0.248218492358923,
+        "mean_group_reward": 14.771177066241664,
+        "mean_selfmodel": 0.5690852632264345,
+        "mean_individual_reward": 10.068706699609756,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": 0.0013540821000933695,
+        "mean_group_reward": 9.508792119585744,
+        "mean_selfmodel": 0.5482896958901589,
+        "mean_individual_reward": 6.751822380237281,
+        "collapse_rate": 0.0
+      }
+    },
+    "65": {
+      "seed": 65,
+      "notes": "transfer_seed65",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.10610397461056709,
+        "mean_group_reward": 22.73316461703216,
+        "mean_selfmodel": 0.37097329291553716,
+        "mean_individual_reward": 9.80112429574132,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": -0.12286717692017556,
+        "mean_group_reward": 22.265163468805778,
+        "mean_selfmodel": 0.3347710380975688,
+        "mean_individual_reward": 9.824928835630416,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": -0.586649392940104,
+        "mean_group_reward": 13.622870274099114,
+        "mean_selfmodel": 0.4016409799411612,
+        "mean_individual_reward": 10.704254246652127,
+        "collapse_rate": 0.0
+      }
+    },
+    "66": {
+      "seed": 66,
+      "notes": "transfer_seed66",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": 0.06448463603854178,
+        "mean_group_reward": 23.397791742508687,
+        "mean_selfmodel": 95.97930201972751,
+        "mean_individual_reward": 9.144048392623663,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": -0.030876413375139234,
+        "mean_group_reward": 16.166323398800753,
+        "mean_selfmodel": 18.664395966556818,
+        "mean_individual_reward": 9.059552831053734,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": -0.10595871867984533,
+        "mean_group_reward": 11.339883478485044,
+        "mean_selfmodel": 0.8565905852414331,
+        "mean_individual_reward": 6.47546241670847,
+        "collapse_rate": 0.0
+      }
+    },
+    "67": {
+      "seed": 67,
+      "notes": "transfer_seed67",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.057641967669129365,
+        "mean_group_reward": 22.971340370073605,
+        "mean_selfmodel": 87.40999373604231,
+        "mean_individual_reward": 9.297577943503857,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": -0.03268298411369324,
+        "mean_group_reward": 17.900805613807442,
+        "mean_selfmodel": 16.356062680929796,
+        "mean_individual_reward": 9.015052288472653,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": 0.17070180224627257,
+        "mean_group_reward": 10.63485814737906,
+        "mean_selfmodel": 1.280518367533913,
+        "mean_individual_reward": 7.545563584789634,
+        "collapse_rate": 0.0
+      }
+    },
+    "68": {
+      "seed": 68,
+      "notes": "transfer_seed68",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.10508814504742622,
+        "mean_group_reward": 23.78998823406446,
+        "mean_selfmodel": 93.67254304737423,
+        "mean_individual_reward": 9.240213319137693,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": -0.2559703616350889,
+        "mean_group_reward": 17.719762241051072,
+        "mean_selfmodel": 59.74519613987935,
+        "mean_individual_reward": 10.670558536499739,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": -0.4868230089396238,
+        "mean_group_reward": 10.289565208242369,
+        "mean_selfmodel": 1.499493007123745,
+        "mean_individual_reward": 10.966920120343566,
+        "collapse_rate": 0.1
+      }
+    },
+    "69": {
+      "seed": 69,
+      "notes": "transfer_seed69",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": 0.17304797889292242,
+        "mean_group_reward": 17.8950998602615,
+        "mean_selfmodel": 0.35273569755157747,
+        "mean_individual_reward": 7.589707514047623,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": -1.0521966042369604,
+        "mean_group_reward": 5.475098879872819,
+        "mean_selfmodel": 0.40615862978319434,
+        "mean_individual_reward": 11.923801425746351,
+        "collapse_rate": 0.45
+      },
+      "corrupted": {
+        "mean_cooperation": -0.496349561676383,
+        "mean_group_reward": 9.156226588474647,
+        "mean_selfmodel": 0.5271820840367891,
+        "mean_individual_reward": 12.049015791788698,
+        "collapse_rate": 0.1
+      }
+    },
+    "70": {
+      "seed": 70,
+      "notes": "transfer_seed70",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.0059178864881396275,
+        "mean_group_reward": 18.055227677146554,
+        "mean_selfmodel": 0.4384276938861041,
+        "mean_individual_reward": 8.591479933410882,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": -0.41401766893267633,
+        "mean_group_reward": 6.943209533905824,
+        "mean_selfmodel": 0.6345877748131346,
+        "mean_individual_reward": 9.419491213932634,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": -0.4118022611178458,
+        "mean_group_reward": 7.422325281550302,
+        "mean_selfmodel": 0.6110577817022791,
+        "mean_individual_reward": 8.879019504748285,
+        "collapse_rate": 0.0
+      }
+    },
+    "71": {
+      "seed": 71,
+      "notes": "transfer_seed71",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -1.011469028711319,
+        "mean_group_reward": 14.855794534772613,
+        "mean_selfmodel": 0.46258363201477226,
+        "mean_individual_reward": 14.777888572812081,
+        "collapse_rate": 0.05
+      },
+      "removed": {
+        "mean_cooperation": -1.021924527257681,
+        "mean_group_reward": 9.111263351975738,
+        "mean_selfmodel": 0.4589131930819801,
+        "mean_individual_reward": 15.36730707615614,
+        "collapse_rate": 0.05
+      },
+      "corrupted": {
+        "mean_cooperation": -0.6413093460723758,
+        "mean_group_reward": 7.271544157115001,
+        "mean_selfmodel": 0.505785661793332,
+        "mean_individual_reward": 10.795095197707415,
+        "collapse_rate": 0.25
+      }
+    },
+    "72": {
+      "seed": 72,
+      "notes": "transfer_seed72",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": 0.07700940054655075,
+        "mean_group_reward": 23.732943135703863,
+        "mean_selfmodel": 23.323717450139974,
+        "mean_individual_reward": 8.10365755468607,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": 0.43798953116685163,
+        "mean_group_reward": 10.24113546488808,
+        "mean_selfmodel": 0.7983970194062476,
+        "mean_individual_reward": 1.546123591400683,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": 0.5269486663490534,
+        "mean_group_reward": 10.215149542075817,
+        "mean_selfmodel": 0.7763528412431507,
+        "mean_individual_reward": -1.310627750661224,
+        "collapse_rate": 0.0
+      }
+    },
+    "73": {
+      "seed": 73,
+      "notes": "transfer_seed73",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -1.134225069463253,
+        "mean_group_reward": 14.666327072063659,
+        "mean_selfmodel": 0.5948033740862168,
+        "mean_individual_reward": 14.331461838781834,
+        "collapse_rate": 0.25
+      },
+      "removed": {
+        "mean_cooperation": -0.9624835286885499,
+        "mean_group_reward": 7.117373726469469,
+        "mean_selfmodel": 0.47070236332050386,
+        "mean_individual_reward": 12.409545762240887,
+        "collapse_rate": 0.1
+      },
+      "corrupted": {
+        "mean_cooperation": -1.2608397429585458,
+        "mean_group_reward": 5.989106509306057,
+        "mean_selfmodel": 0.49300537994375804,
+        "mean_individual_reward": 10.48896505445242,
+        "collapse_rate": 0.65
+      }
+    },
+    "74": {
+      "seed": 74,
+      "notes": "transfer_seed74",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.017659467846155165,
+        "mean_group_reward": 23.389492682156614,
+        "mean_selfmodel": 92.37028899637829,
+        "mean_individual_reward": 8.247100399136544,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": 0.045404181391000754,
+        "mean_group_reward": 13.94839029043044,
+        "mean_selfmodel": 45.530689950965105,
+        "mean_individual_reward": 7.723967161029577,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": -0.5130398271083831,
+        "mean_group_reward": 9.885194799376476,
+        "mean_selfmodel": 1.0144388159256144,
+        "mean_individual_reward": 10.054247951880097,
+        "collapse_rate": 0.0
+      }
+    },
+    "75": {
+      "seed": 75,
+      "notes": "transfer_seed75",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": 0.004291204035282135,
+        "mean_group_reward": 24.092253866815067,
+        "mean_selfmodel": 98.73243156903047,
+        "mean_individual_reward": 8.263305824249983,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": 0.24049310109019278,
+        "mean_group_reward": 16.97996562628525,
+        "mean_selfmodel": 5.64415270516456,
+        "mean_individual_reward": 7.451618013754487,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": 0.5825898897722364,
+        "mean_group_reward": 13.635603320969075,
+        "mean_selfmodel": 0.9193838065875655,
+        "mean_individual_reward": 3.99627424351871,
+        "collapse_rate": 0.0
+      }
+    },
+    "76": {
+      "seed": 76,
+      "notes": "transfer_seed76",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.07310083597898484,
+        "mean_group_reward": 21.495023386755864,
+        "mean_selfmodel": 0.5019019156371755,
+        "mean_individual_reward": 8.280928496271372,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": -0.9345507512688637,
+        "mean_group_reward": 5.605818348183305,
+        "mean_selfmodel": 0.5990111048590456,
+        "mean_individual_reward": 13.115813233926893,
+        "collapse_rate": 0.55
+      },
+      "corrupted": {
+        "mean_cooperation": -0.49212930954992773,
+        "mean_group_reward": 10.339875849350367,
+        "mean_selfmodel": 0.5585449431173801,
+        "mean_individual_reward": 11.05251884430647,
+        "collapse_rate": 0.45
+      }
+    },
+    "77": {
+      "seed": 77,
+      "notes": "transfer_seed77",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.040233779698610306,
+        "mean_group_reward": 22.737605137252515,
+        "mean_selfmodel": 0.5368425817622234,
+        "mean_individual_reward": 8.02700520426035,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": -0.230173216721043,
+        "mean_group_reward": 13.208078440941865,
+        "mean_selfmodel": 0.8568759427454044,
+        "mean_individual_reward": 8.304868085160852,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": -0.5996711303517221,
+        "mean_group_reward": 9.954974513919616,
+        "mean_selfmodel": 0.5937178809548618,
+        "mean_individual_reward": 10.699785919338465,
+        "collapse_rate": 0.0
+      }
+    },
+    "78": {
+      "seed": 78,
+      "notes": "transfer_seed78",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.0835983982384205,
+        "mean_group_reward": 23.629413581578092,
+        "mean_selfmodel": 99.80244575071534,
+        "mean_individual_reward": 8.043091842383147,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": 0.9671733519434931,
+        "mean_group_reward": 11.341147908097959,
+        "mean_selfmodel": 1.704220601469932,
+        "mean_individual_reward": -0.5654434035718441,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": 0.149512469753623,
+        "mean_group_reward": 9.506389364054037,
+        "mean_selfmodel": 0.8998335078005026,
+        "mean_individual_reward": 3.411995760910213,
+        "collapse_rate": 0.0
+      }
+    },
+    "79": {
+      "seed": 79,
+      "notes": "transfer_seed79",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.09438040268421172,
+        "mean_group_reward": 23.73996208189853,
+        "mean_selfmodel": 97.0450365734237,
+        "mean_individual_reward": 7.949314291775226,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": -0.6045301917344331,
+        "mean_group_reward": 6.5978487416177,
+        "mean_selfmodel": 0.822714850460459,
+        "mean_individual_reward": 11.895930530577898,
+        "collapse_rate": 0.1
+      },
+      "corrupted": {
+        "mean_cooperation": -0.40653792478144174,
+        "mean_group_reward": 7.161024639290033,
+        "mean_selfmodel": 0.6529789943727397,
+        "mean_individual_reward": 10.416384291686118,
+        "collapse_rate": 0.15
+      }
+    },
+    "80": {
+      "seed": 80,
+      "notes": "transfer_seed80",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.009846475064754485,
+        "mean_group_reward": 23.480534303512304,
+        "mean_selfmodel": 92.13119426159598,
+        "mean_individual_reward": 7.763389804065228,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": -0.6879891761466861,
+        "mean_group_reward": 7.039681983235892,
+        "mean_selfmodel": 0.48606649188832685,
+        "mean_individual_reward": 9.22155108600855,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": -0.6087517225071788,
+        "mean_group_reward": 7.418460681241881,
+        "mean_selfmodel": 0.5681929166294717,
+        "mean_individual_reward": 9.363935727775097,
+        "collapse_rate": 0.05
+      }
+    },
+    "81": {
+      "seed": 81,
+      "notes": "transfer_seed81",
+      "generations": 500,
+      "clean": {
+        "mean_cooperation": -0.0016294785439968109,
+        "mean_group_reward": 24.052681769087425,
+        "mean_selfmodel": 99.1602977427899,
+        "mean_individual_reward": 7.978161398023367,
+        "collapse_rate": 0.0
+      },
+      "removed": {
+        "mean_cooperation": -0.07209077176451684,
+        "mean_group_reward": 18.00034295838478,
+        "mean_selfmodel": 63.15225152387497,
+        "mean_individual_reward": 8.172010781392455,
+        "collapse_rate": 0.0
+      },
+      "corrupted": {
+        "mean_cooperation": -0.135735525816679,
+        "mean_group_reward": 12.789994826512512,
+        "mean_selfmodel": 2.0070580790212973,
+        "mean_individual_reward": 7.930030777677894,
+        "collapse_rate": 0.0
+      }
+    }
+  }
+}
